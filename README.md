@@ -57,13 +57,13 @@ flowchart TD
 
 | Model | Schema only | With the golden layer |
 |---|---|---|
-| DeepSeek V4 Flash | 43% | 86% |
-| DeepSeek V4 Pro | 53% | 95% |
-| Grok 4.7 | 62% | 97% |
-| GPT 6.3 Astra | 71% | 100% |
-| Claude Sonnet 5.5 | 77% | 96% |
 | Claude Opus 5.5 | 80% | 100% |
 | Gemini 4 Neon | 82% | 100% |
+| GPT 6.3 Astra | 71% | 100% |
+| Grok 4.7 | 62% | 97% |
+| Claude Sonnet 5.5 | 77% | 96% |
+| DeepSeek V4 Pro | 53% | 95% |
+| DeepSeek V4 Flash | 43% | 86% |
 
 - The golden layer added 18 to 43 points to every model. It mattered more than the choice of model.
 - Six of seven models answered every question with a certified metric right, in every run.
