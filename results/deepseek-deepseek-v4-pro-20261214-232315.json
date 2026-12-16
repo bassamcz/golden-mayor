@@ -1,0 +1,410 @@
+{
+  "provider": "deepseek",
+  "model": "deepseek-v4-pro",
+  "glossary": "",
+  "metrics": false,
+  "score": 26,
+  "total": 50,
+  "results": [
+    {
+      "id": "q01",
+      "correct": true,
+      "sql": "SELECT COUNT(*) AS user_count FROM users",
+      "answer": "There are 100,000 users.",
+      "why": "",
+      "level": "easy"
+    },
+    {
+      "id": "q02",
+      "correct": false,
+      "sql": "SELECT status, COUNT(*) AS cnt FROM orders GROUP BY status ORDER BY cnt DESC",
+      "answer": "18596 orders were cancelled.",
+      "why": "gold [(18596,)] vs agent [('Shipped', 37470), ('Complete', 31101), ('Processing', 25017)]",
+      "level": "easy"
+    },
+    {
+      "id": "q03",
+      "correct": true,
+      "sql": "SELECT country, COUNT(*) AS num_users FROM users GROUP BY country ORDER BY num_users DESC LIMIT 1",
+      "answer": "Most of your users come from **China** (33,681 users).",
+      "why": "",
+      "level": "easy"
+    },
+    {
+      "id": "q04",
+      "correct": true,
+      "sql": "SELECT AVG(age) AS average_age FROM users",
+      "answer": "The average age of our customers is approximately 41.03 years.",
+      "why": "",
+      "level": "easy"
+    },
+    {
+      "id": "q05",
+      "correct": false,
+      "sql": "SELECT p.brand, SUM(oi.sale_price) AS revenue\nFROM order_items oi\nJOIN products p ON oi.product_id = p.id\nGROUP BY p.brand\nORDER BY revenue DESC\nLIMIT 5;",
+      "answer": "Top 5 brands by revenue:\n\n1. Calvin Klein \u2014 $203,882.20\n2. Diesel \u2014 $187,750.08\n3. 7 For All Mankind \u2014 $179,094.28\n4. Carhartt \u2014 $175,301.70\n5. True Religion \u2014 $173,125.76",
+      "why": "gold [('Calvin Klein',), ('Diesel',), ('7 For All Mankind',)] vs agent [('Calvin Klein', 203882.20047473907), ('Diesel', 187750.0799484253), ('7 For All Mankind', 179094.2803955078)]",
+      "level": "medium"
+    },
+    {
+      "id": "q06",
+      "correct": false,
+      "sql": "SELECT u.traffic_source, COUNT(*) AS order_count\nFROM orders o\nJOIN users u ON o.user_id = u.id\nGROUP BY u.traffic_source\nORDER BY order_count DESC",
+      "answer": "Search brings in the most orders, with 87,159 orders.",
+      "why": "gold [('Search',)] vs agent [('Search', 87159), ('Organic', 18710), ('Facebook', 7400)]",
+      "level": "medium"
+    },
+    {
+      "id": "q07",
+      "correct": false,
+      "sql": "SELECT p.category AS product_category,\n       ROUND(SUM(CASE WHEN oi.status = 'Returned' THEN 1 ELSE 0 END) * 1.0\n             / NULLIF(SUM(CASE WHEN oi.status IN ('Complete','Returned') THEN 1 ELSE 0 END), 0), 4) AS return_rate\nFROM order_items oi\nJOIN products p ON p.id = oi.product_id\nGROUP BY p.category\nORDER BY p.category",
+      "answer": "Return rate by product category (returned items \u00f7 delivered items, where delivered = Complete + Returned):\n\n| Category | Return rate |\n|---|---:|\n| Accessories | 28.5% |\n| Active | 30.1% |\n| Blazers & Jackets | 28.3% |\n| Clothing Sets | 22.1% |\n| Dresses | 28.7% |\n| Fashion Hoodies & Sweatshirts | 26.9% |\n| Intimates | 29.1% |\n| Jeans | 28.2% |\n| Jumpsuits & Rompers | 31.7% |\n| Leggings | 29.9% |\n| Maternity | 29.6% |\n| Outerwear & Coats | 27.4% |\n| Pants | 29.6% |\n| Pants & Capris | 28.2% |\n| Plus | 28.5% |\n| Shorts | 28.1% |\n| Skirts | 28.0% |\n| Sleep & Lounge | 28.2% |\n| Socks | 28.9% |\n| Socks & Hosiery | 29.5% |\n| Suits | 31.6% |\n| Suits & Sport Coats | 30.0% |\n| Sweaters | 29.1% |\n| Swim | 28.9% |\n| Tops & Tees | 28.6% |\n| Underwear | 28.1% |",
+      "why": "gold [('Accessories', 11.5), ('Active', 12.4), ('Blazers & Jackets', 11.6)] vs agent [('Accessories', 0.285), ('Active', 0.3008), ('Blazers & Jackets', 0.2826)]",
+      "level": "medium"
+    },
+    {
+      "id": "q08",
+      "correct": true,
+      "sql": "SELECT DATE_TRUNC('month', created_at) AS month, COUNT(*) AS order_count\nFROM orders\nWHERE EXTRACT(YEAR FROM created_at) = 2025\nGROUP BY 1\nORDER BY 1",
+      "answer": "In 2025, monthly order counts were:\n\n- January: 1,803\n- February: 1,701\n- March: 1,981\n- April: 1,959\n- May: 2,033\n- June: 2,065\n- July: 2,289\n- August: 2,275\n- September: 2,304\n- October: 2,504\n- November: 2,517\n- December: 2,708",
+      "why": "",
+      "level": "medium"
+    },
+    {
+      "id": "q09",
+      "correct": false,
+      "sql": "SELECT COUNT(*) AS total_orders FROM orders",
+      "answer": "Gave up: too many steps.",
+      "why": "gold [(377000.29,)] vs agent [(124544,)]",
+      "level": "hard"
+    },
+    {
+      "id": "q10",
+      "correct": false,
+      "sql": "SELECT ROUND(100.0 * COUNT(DISTINCT CASE WHEN order_count > 1 THEN user_id END) / COUNT(DISTINCT user_id), 2) AS repeat_pct FROM (SELECT user_id, COUNT(*) AS order_count FROM orders GROUP BY user_id) t",
+      "answer": "37.26% of customers (users who placed at least one order) come back and order again \u2014 i.e., they have more than one order.",
+      "why": "gold [(33.1,)] vs agent [(37.26,)]",
+      "level": "hard"
+    },
+    {
+      "id": "q11",
+      "correct": true,
+      "sql": "SELECT COUNT(*) AS product_count FROM products",
+      "answer": "We sell 29,120 products.",
+      "why": "",
+      "level": "easy"
+    },
+    {
+      "id": "q12",
+      "correct": true,
+      "sql": "SELECT COUNT(*) AS num_distribution_centers FROM distribution_centers;",
+      "answer": "We have 10 distribution centers.",
+      "why": "",
+      "level": "easy"
+    },
+    {
+      "id": "q13",
+      "correct": true,
+      "sql": "SELECT gender, COUNT(*) AS count FROM users GROUP BY gender ORDER BY gender",
+      "answer": "There are 50,042 women and 49,958 men in the customer base.",
+      "why": "",
+      "level": "easy"
+    },
+    {
+      "id": "q14",
+      "correct": false,
+      "sql": "SELECT name, brand, retail_price, cost, category, department FROM products ORDER BY retail_price DESC LIMIT 1",
+      "answer": "Your most expensive product is the **Alpha Industries Rip Stop Short** by Alpha Industries, priced at **$999.00** (Men's Shorts).",
+      "why": "gold [('Alpha Industries Rip Stop Short',), ('Darla',)] vs agent [('Alpha Industries Rip Stop Short', 'Alpha Industries', 999.0, 482.51699907705193, 'Shorts', 'Men')]",
+      "level": "easy"
+    },
+    {
+      "id": "q15",
+      "correct": true,
+      "sql": "SELECT COUNT(*) AS processing_orders FROM orders WHERE status = 'Processing'",
+      "answer": "25,017 orders are still processing.",
+      "why": "",
+      "level": "easy"
+    },
+    {
+      "id": "q16",
+      "correct": true,
+      "sql": "SELECT browser, COUNT(*) AS visits FROM events GROUP BY browser ORDER BY visits DESC LIMIT 1",
+      "answer": "Chrome, with 1,206,970 site visits.",
+      "why": "",
+      "level": "easy"
+    },
+    {
+      "id": "q17",
+      "correct": true,
+      "sql": "SELECT COUNT(DISTINCT brand) AS brand_count FROM products",
+      "answer": "We carry **2,756 brands**.",
+      "why": "",
+      "level": "easy"
+    },
+    {
+      "id": "q18",
+      "correct": true,
+      "sql": "SELECT COUNT(*) AS signups_2025 FROM users WHERE EXTRACT(YEAR FROM created_at) = 2025",
+      "answer": "12,135 people signed up in 2025.",
+      "why": "",
+      "level": "easy"
+    },
+    {
+      "id": "q19",
+      "correct": true,
+      "sql": "SELECT AVG(retail_price) AS avg_retail_price FROM products WHERE category = 'Jeans'",
+      "answer": "The average retail price of our jeans is **$97.85**.",
+      "why": "",
+      "level": "easy"
+    },
+    {
+      "id": "q20",
+      "correct": true,
+      "sql": "SELECT COUNT(*) AS returned_orders FROM orders WHERE returned_at IS NOT NULL",
+      "answer": "12,360 orders were returned.",
+      "why": "",
+      "level": "easy"
+    },
+    {
+      "id": "q21",
+      "correct": true,
+      "sql": "SELECT category, COUNT(*) AS product_count FROM products GROUP BY category ORDER BY product_count DESC LIMIT 1",
+      "answer": "The product category with the most products is **Intimates**, with **2,363** products.",
+      "why": "",
+      "level": "easy"
+    },
+    {
+      "id": "q22",
+      "correct": true,
+      "sql": "SELECT COUNT(*) AS user_count FROM users WHERE country = 'Germany'",
+      "answer": "There are 4,187 users in Germany.",
+      "why": "",
+      "level": "easy"
+    },
+    {
+      "id": "q23",
+      "correct": false,
+      "sql": "SELECT status,\n       COUNT(*) AS n,\n       COUNT(shipped_at) AS shipped_at_not_null,\n       COUNT(delivered_at) AS delivered_at_not_null,\n       COUNT(returned_at) AS returned_at_not_null\nFROM order_items\nGROUP BY status\nORDER BY status;",
+      "answer": "Gave up: too many steps.",
+      "why": "gold [('Women', 3820442.78), ('Men', 4254353.05)] vs agent [('Cancelled', 26828, 0, 0, 0), ('Complete', 44901, 44901, 44901, 0), ('Processing', 36191, 0, 0, 0)]",
+      "level": "medium"
+    },
+    {
+      "id": "q24",
+      "correct": false,
+      "sql": "SELECT p.category, COUNT(*) AS items_sold\nFROM order_items oi\nJOIN products p ON oi.product_id = p.id\nWHERE oi.status <> 'Cancelled'\nGROUP BY p.category\nORDER BY items_sold DESC\nLIMIT 3",
+      "answer": "The top 3 categories by number of items sold are:\n\n1. Intimates \u2014 11,309 items\n2. Jeans \u2014 10,395 items\n3. Tops & Tees \u2014 10,047 items\n\n(Counting all order items except cancelled orders.)",
+      "why": "gold [('Intimates',), ('Jeans',), ('Fashion Hoodies & Sweatshirts',)] vs agent [('Intimates', 11309), ('Jeans', 10395), ('Tops & Tees', 10047)]",
+      "level": "medium"
+    },
+    {
+      "id": "q25",
+      "correct": false,
+      "sql": "SELECT COUNT(*) AS total_oi, COUNT(DISTINCT inventory_item_id) AS distinct_inv FROM order_items WHERE shipped_at IS NOT NULL",
+      "answer": "Using items with a `shipped_at` timestamp, each distribution center has shipped:\n\n| Distribution Center | Items Shipped |\n|---|---:|\n| Memphis TN | 15,678 |\n| Chicago IL | 15,474 |\n| Houston TX | 14,669 |\n| Los Angeles CA | 11,333 |\n| New Orleans LA | 8,242 |\n| Port Authority of New York/New Jersey NY/NJ | 10,525 |\n| Philadelphia PA | 10,953 |\n| Mobile AL | 11,840 |\n| Charleston SC | 10,787 |\n| Savannah GA | 7,650 |",
+      "why": "gold [('Memphis TN', 15678), ('Port Authority of New York/New Jersey NY/NJ', 10525), ('Charleston SC', 10787)] vs agent [(117151, 117151)]",
+      "level": "medium"
+    },
+    {
+      "id": "q26",
+      "correct": true,
+      "sql": "SELECT AVG(num_of_item) AS avg_items_per_order FROM orders",
+      "answer": "The average order contains **1.45 items**.",
+      "why": "",
+      "level": "medium"
+    },
+    {
+      "id": "q27",
+      "correct": false,
+      "sql": "SELECT u.country, SUM(oi.sale_price) AS revenue\nFROM order_items oi\nJOIN users u ON u.id = oi.user_id\nGROUP BY u.country\nORDER BY revenue DESC\nLIMIT 5",
+      "answer": "China brings in the most revenue, with **$3,625,817.37** in total sales.",
+      "why": "gold [('China',)] vs agent [('China', 3625817.3739697114), ('United States', 2429010.5424183607), ('Brasil', 1563374.911693573)]",
+      "level": "medium"
+    },
+    {
+      "id": "q28",
+      "correct": true,
+      "sql": "SELECT u.traffic_source, COUNT(o.order_id) AS orders\nFROM orders o\nJOIN users u ON o.user_id = u.id\nWHERE o.created_at >= '2025-01-01' AND o.created_at < '2026-01-01'\nGROUP BY u.traffic_source\nORDER BY orders DESC",
+      "answer": "In 2025, orders by traffic source were:\n\n- Search: 18,319\n- Organic: 3,880\n- Facebook: 1,592\n- Email: 1,360\n- Display: 988",
+      "why": "",
+      "level": "medium"
+    },
+    {
+      "id": "q29",
+      "correct": true,
+      "sql": "SELECT AVG(u.age) AS avg_age\nFROM users u\nWHERE u.id IN (SELECT DISTINCT user_id FROM orders)",
+      "answer": "The average age of people who have actually ordered is about **41.05 years**.",
+      "why": "",
+      "level": "medium"
+    },
+    {
+      "id": "q30",
+      "correct": true,
+      "sql": "SELECT COUNT(*) AS never_sold_inventory FROM products p WHERE NOT EXISTS (SELECT 1 FROM inventory_items ii WHERE ii.product_id = p.id AND ii.sold_at IS NOT NULL);",
+      "answer": "74 products have never been sold.",
+      "why": "",
+      "level": "medium"
+    },
+    {
+      "id": "q31",
+      "correct": true,
+      "sql": "SELECT brand, COUNT(*) AS items_sold\nFROM order_items oi\nJOIN products p ON oi.product_id = p.id\nGROUP BY brand\nORDER BY items_sold DESC\nLIMIT 5;",
+      "answer": "The 5 brands that sell the most items are:\n\n1. Allegra K \u2014 6,053 items\n2. Calvin Klein \u2014 3,165 items\n3. Carhartt \u2014 2,539 items\n4. Hanes \u2014 1,963 items\n5. Volcom \u2014 1,847 items",
+      "why": "",
+      "level": "medium"
+    },
+    {
+      "id": "q32",
+      "correct": false,
+      "sql": "SELECT EXTRACT(YEAR FROM created_at) AS year, ROUND(SUM(sale_price), 2) AS revenue\nFROM order_items\nWHERE EXTRACT(YEAR FROM created_at) IN (2023, 2024, 2025)\nGROUP BY 1\nORDER BY 1",
+      "answer": "Revenue per year (sum of `order_items.sale_price`):\n\n- 2023: $1,106,042.49\n- 2024: $1,568,776.85\n- 2025: $2,255,317.11",
+      "why": "gold [(2024, 1179483.63), (2025, 1698385.15), (2023, 837695.89)] vs agent [(2023, 1106042.49), (2024, 1568776.85), (2025, 2255317.11)]",
+      "level": "medium"
+    },
+    {
+      "id": "q33",
+      "correct": true,
+      "sql": "SELECT COUNT(DISTINCT session_id) AS session_count FROM events WHERE created_at >= DATE '2026-11-01' AND created_at < DATE '2026-12-01'",
+      "answer": "The site had **13,876 sessions** in November 2026.",
+      "why": "",
+      "level": "medium"
+    },
+    {
+      "id": "q34",
+      "correct": false,
+      "sql": "SELECT country, state, COUNT(*) AS user_count FROM users GROUP BY country, state ORDER BY user_count DESC LIMIT 10",
+      "answer": "California is the US state with the most users, with **3,717** users.",
+      "why": "gold [('California',)] vs agent [('China', 'Guangdong', 5270), ('United Kingdom', 'England', 4107), ('United States', 'California', 3717)]",
+      "level": "medium"
+    },
+    {
+      "id": "q35",
+      "correct": false,
+      "sql": "SELECT DATE_DIFF('day', shipped_at, delivered_at) AS days, COUNT(*) FROM orders WHERE shipped_at IS NOT NULL AND delivered_at IS NOT NULL GROUP BY days ORDER BY days LIMIT 20",
+      "answer": "Gave up: too many steps.",
+      "why": "gold [(4.0,)] vs agent [(0, 4302), (1, 8749), (2, 8659)]",
+      "level": "medium"
+    },
+    {
+      "id": "q36",
+      "correct": true,
+      "sql": "SELECT ROUND(100.0 * SUM(CASE WHEN status = 'Cancelled' THEN 1 ELSE 0 END) / COUNT(*), 2) AS cancelled_pct FROM orders",
+      "answer": "14.93% of orders get cancelled (18,596 cancelled out of 124,544 total orders).",
+      "why": "",
+      "level": "medium"
+    },
+    {
+      "id": "q37",
+      "correct": false,
+      "sql": "SELECT SUM(sale_price) / COUNT(DISTINCT order_id) AS avg_order_value FROM order_items;",
+      "answer": "Our average order value is **$86.20**.",
+      "why": "gold [(86.28,)] vs agent [(86.19597845781992,)]",
+      "level": "hard"
+    },
+    {
+      "id": "q38",
+      "correct": false,
+      "sql": "SELECT COUNT(*) AS total_orders,\n       SUM(CASE WHEN oi.created_at = o.created_at THEN 1 ELSE 0 END) AS same,\n       SUM(CASE WHEN oi.created_at <> o.created_at THEN 1 ELSE 0 END) AS diff\nFROM orders o JOIN order_items oi ON oi.order_id = o.order_id",
+      "answer": "Gave up: too many steps.",
+      "why": "gold [(619471.27,)] vs agent [(180170, 9, 180161)]",
+      "level": "hard"
+    },
+    {
+      "id": "q39",
+      "correct": false,
+      "sql": "SELECT\n  SUM(CASE WHEN date_trunc('month', shipped_at) = DATE '2026-11-01' THEN sale_price ELSE 0 END) AS last_month_rev,\n  SUM(CASE WHEN date_trunc('month', shipped_at) = DATE '2026-10-01' THEN sale_price ELSE 0 END) AS prev_month_rev\nFROM order_items\nWHERE date_trunc('month', shipped_at) IN (DATE '2026-11-01', DATE '2026-10-01')\n  AND status IN ('Complete','Shipped');",
+      "answer": "Gave up: too many steps.",
+      "why": "gold [(12.3,)] vs agent [(275284.12016785145, 242892.770144701)]",
+      "level": "hard"
+    },
+    {
+      "id": "q40",
+      "correct": false,
+      "sql": "SELECT p.department,\n       ROUND((SUM(oi.sale_price) - SUM(ii.cost)) / SUM(oi.sale_price) * 100, 2) AS gross_margin_pct\nFROM order_items oi\nJOIN inventory_items ii ON ii.id = oi.inventory_item_id\nJOIN products p ON p.id = oi.product_id\nGROUP BY p.department\nORDER BY p.department",
+      "answer": "Gave up: too many steps.",
+      "why": "gold [('Women', 52.0), ('Men', 51.8)] vs agent [('Men', 51.82), ('Women', 52.06)]",
+      "level": "hard"
+    },
+    {
+      "id": "q41",
+      "correct": true,
+      "sql": "SELECT COUNT(DISTINCT session_id) AS total_sessions, COUNT(DISTINCT CASE WHEN event_type = 'purchase' THEN session_id END) AS purchase_sessions, ROUND(COUNT(DISTINCT CASE WHEN event_type = 'purchase' THEN session_id END) * 100.0 / COUNT(DISTINCT session_id), 2) AS pct FROM events",
+      "answer": "26.49% of site sessions end up buying something (180,170 out of 680,170 sessions have a `purchase` event).",
+      "why": "",
+      "level": "hard"
+    },
+    {
+      "id": "q42",
+      "correct": false,
+      "sql": "SELECT COUNT(DISTINCT user_id) AS active_customers_last_30d\nFROM orders\nWHERE created_at >= current_date - INTERVAL '30 days'\n  AND created_at < current_date",
+      "answer": "Gave up: too many steps.",
+      "why": "gold [(4532,)] vs agent [(8054,)]",
+      "level": "hard"
+    },
+    {
+      "id": "q43",
+      "correct": false,
+      "sql": "WITH user_order_counts AS (\n  SELECT user_id, COUNT(DISTINCT order_id) AS order_count\n  FROM orders\n  GROUP BY user_id\n),\nuser_revenue AS (\n  SELECT user_id, SUM(sale_price) AS revenue\n  FROM order_items\n  GROUP BY user_id\n)\nSELECT ROUND(\n  SUM(CASE WHEN uoc.order_count > 1 THEN ur.revenue ELSE 0 END) / SUM(ur.revenue),\n  4\n) AS repeat_customer_revenue_share\nFROM user_revenue ur\nJOIN user_order_counts uoc ON ur.user_id = uoc.user_id",
+      "answer": "59.6% of revenue comes from repeat customers (using all order revenue).",
+      "why": "gold [(54.4,)] vs agent [(0.596,)]",
+      "level": "hard"
+    },
+    {
+      "id": "q44",
+      "correct": false,
+      "sql": "SELECT p.category,\n       SUM(CASE WHEN EXTRACT(year FROM oi.created_at)=2024 THEN oi.sale_price ELSE 0 END) AS rev_2024,\n       SUM(CASE WHEN EXTRACT(year FROM oi.created_at)=2025 THEN oi.sale_price ELSE 0 END) AS rev_2025,\n       SUM(CASE WHEN EXTRACT(year FROM oi.created_at)=2025 THEN oi.sale_price ELSE 0 END) - SUM(CASE WHEN EXTRACT(year FROM oi.created_at)=2024 THEN oi.sale_price ELSE 0 END) AS growth,\n       (SUM(CASE WHEN EXTRACT(year FROM oi.created_at)=2025 THEN oi.sale_price ELSE 0 END) - SUM(CASE WHEN EXTRACT(year FROM oi.created_at)=2024 THEN oi.sale_price ELSE 0 END)) / NULLIF(SUM(CASE WHEN EXTRACT(year FROM oi.created_at)=2024 THEN oi.sale_price ELSE 0 END),0) * 100 AS pct_growth\nFROM order_items oi\nJOIN products p ON p.id = oi.product_id\nWHERE EXTRACT(year FROM oi.created_at) IN (2024,2025)\nGROUP BY p.category\nORDER BY pct_growth DESC\nLIMIT 10",
+      "answer": "Outerwear & Coats grew revenue the most from 2024 to 2025.\n\nUsing order item sales by product category:\n- 2024 revenue: ~$190,495\n- 2025 revenue: ~$280,680\n- Increase: ~$90,186\n\nSo **Outerwear & Coats** had the largest revenue growth.",
+      "why": "gold [('Outerwear & Coats',)] vs agent [('Clothing Sets', 1991.1299896240234, 3685.050001144409, 1693.9200115203857, 85.07330110779164), ('Suits', 15349.769987106323, 25580.940048217773, 10231.17006111145, 66.65357246203394), ('Sweaters', 117094.27004241943, 181520.50996494293, 64426.2399225235, 55.020830565990956)]",
+      "level": "hard"
+    },
+    {
+      "id": "q45",
+      "correct": false,
+      "sql": "SELECT COUNT(*) AS new_customers FROM users WHERE created_at >= DATE '2025-01-01' AND created_at < DATE '2026-01-01'",
+      "answer": "We got **12,135 new customers** in 2025.",
+      "why": "gold [(14732,)] vs agent [(12135,)]",
+      "level": "hard"
+    },
+    {
+      "id": "q46",
+      "correct": false,
+      "sql": "WITH ranked AS (\n  SELECT user_id, created_at,\n         ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY created_at ASC, order_id ASC) AS rn\n  FROM orders\n),\nfirst_orders AS (SELECT user_id, created_at FROM ranked WHERE rn = 1),\nsecond_orders AS (SELECT user_id, created_at FROM ranked WHERE rn = 2)\nSELECT AVG(DATE_DIFF('day', f.created_at, s.created_at)) AS avg_days_between_first_and_second_order\nFROM first_orders f\nJOIN second_orders s ON f.user_id = s.user_id",
+      "answer": "On average, customers wait about **419 days** between their first and second order (median: **266 days**, based on 29,809 customers who placed at least two orders).",
+      "why": "gold [(425.1,)] vs agent [(418.7507128719514,)]",
+      "level": "hard"
+    },
+    {
+      "id": "q47",
+      "correct": true,
+      "sql": "SELECT u.traffic_source, ROUND(SUM(oi.sale_price), 2) AS revenue\nFROM order_items oi\nJOIN users u ON u.id = oi.user_id\nWHERE oi.status NOT IN ('Cancelled', 'Returned')\nGROUP BY u.traffic_source\nORDER BY revenue DESC\nLIMIT 3",
+      "answer": "The top 3 traffic sources by revenue are:\n\n1. Search \u2014 $5,639,121.38\n2. Organic \u2014 $1,223,976.63\n3. Facebook \u2014 $480,673.54\n\n(Revenue is based on order items excluding cancelled and returned items.)",
+      "why": "",
+      "level": "hard"
+    },
+    {
+      "id": "q48",
+      "correct": false,
+      "sql": "SELECT p.department,\n       SUM(CASE WHEN oi.status = 'Returned' THEN 1 ELSE 0 END) AS returned_items,\n       SUM(CASE WHEN oi.status IN ('Returned','Complete') THEN 1 ELSE 0 END) AS delivered_items,\n       ROUND(100.0 * SUM(CASE WHEN oi.status = 'Returned' THEN 1 ELSE 0 END) / SUM(CASE WHEN oi.status IN ('Returned','Complete') THEN 1 ELSE 0 END), 2) AS return_rate_pct\nFROM order_items oi\nJOIN products p ON oi.product_id = p.id\nWHERE oi.status IN ('Returned','Complete')\nGROUP BY p.department\nORDER BY p.department",
+      "answer": "Men\u2019s department return rate: 28.51% (8,993 returned out of 31,547 delivered items).\n\nWomen\u2019s department return rate: 28.76% (9,022 returned out of 31,369 delivered items).",
+      "why": "gold [('Women', 11.7), ('Men', 11.8)] vs agent [('Men', 8993, 31547, 28.51), ('Women', 9022, 31369, 28.76)]",
+      "level": "hard"
+    },
+    {
+      "id": "q49",
+      "correct": true,
+      "sql": "SELECT COUNT(*) AS unsold_inventory_items FROM inventory_items WHERE sold_at IS NULL",
+      "answer": "306,325 items are sitting in inventory unsold.",
+      "why": "",
+      "level": "hard"
+    },
+    {
+      "id": "q50",
+      "correct": true,
+      "sql": "SELECT dc.name AS distribution_center,\n       SUM(oi.sale_price) FILTER (WHERE oi.status NOT IN ('Cancelled','Returned')) AS revenue_excl_cancelled_returned,\n       SUM(oi.sale_price) FILTER (WHERE oi.status = 'Complete') AS revenue_complete_only,\n       SUM(oi.sale_price) AS revenue_all\nFROM order_items oi\nJOIN products p ON oi.product_id = p.id\nJOIN distribution_centers dc ON p.distribution_center_id = dc.id\nWHERE oi.created_at >= date_trunc('month', CURRENT_DATE) - INTERVAL '1 month'\n  AND oi.created_at < date_trunc('month', CURRENT_DATE)\nGROUP BY dc.name\nORDER BY revenue_all DESC",
+      "answer": "Gave up: too many steps.",
+      "why": "",
+      "level": "hard"
+    }
+  ]
+}

@@ -1,0 +1,413 @@
+# One entry per question. gold_sql is the answer you would defend.
+# definition: what counts (statuses, dates, grain), since that is where answers disagree.
+# level: easy (one table), medium (join or group), hard (definitions, windows, ambiguity)
+
+- id: q01
+  level: easy
+  question: How many users are there?
+  definition: every row in users
+  gold_sql: SELECT COUNT(*) FROM users
+
+- id: q02
+  level: easy
+  question: how many orders got cancelled?
+  definition: orders with status 'Cancelled', all time
+  gold_sql: SELECT COUNT(*) FROM orders WHERE status = 'Cancelled'
+
+- id: q03
+  level: easy
+  question: which country do most of our users come from?
+  definition: users.country with the highest user count
+  gold_sql: SELECT country FROM users GROUP BY country ORDER BY COUNT(*) DESC LIMIT 1
+
+- id: q04
+  level: easy
+  question: whats the average age of our customers?
+  definition: mean users.age over all users, rounded to 1 decimal (customer = any user, not only users with an order)
+  gold_sql: SELECT ROUND(AVG(age), 1) FROM users
+
+- id: q05
+  level: medium
+  ordered: true
+  question: top 5 brands by revenue?
+  definition: revenue = SUM(order_items.sale_price) excluding item status Cancelled and Returned, all time
+  gold_sql: |
+    SELECT p.brand
+    FROM order_items oi JOIN products p ON p.id = oi.product_id
+    WHERE oi.status NOT IN ('Cancelled', 'Returned')
+    GROUP BY p.brand ORDER BY SUM(oi.sale_price) DESC LIMIT 5
+
+- id: q06
+  level: medium
+  question: which traffic source brings in the most orders?
+  definition: users.traffic_source (where the user signed up from), counting all orders of those users (not events.traffic_source)
+  gold_sql: |
+    SELECT u.traffic_source
+    FROM orders o JOIN users u ON u.id = o.user_id
+    GROUP BY u.traffic_source ORDER BY COUNT(*) DESC LIMIT 1
+
+- id: q07
+  level: medium
+  question: return rate by product category?
+  definition: returned items / items not cancelled, per products.category, as a percentage with 1 decimal
+  gold_sql: |
+    SELECT p.category,
+           ROUND(100.0 * COUNT(*) FILTER (WHERE oi.status = 'Returned') / COUNT(*), 1) AS return_rate_pct
+    FROM order_items oi JOIN products p ON p.id = oi.product_id
+    WHERE oi.status <> 'Cancelled'
+    GROUP BY p.category ORDER BY p.category
+
+- id: q08
+  level: medium
+  question: how many orders did we get each month in 2025?
+  definition: count of orders by calendar month of orders.created_at, all statuses, 2025 only
+  gold_sql: |
+    SELECT DATE_TRUNC('month', created_at) AS month, COUNT(*) AS orders
+    FROM orders WHERE EXTRACT(year FROM created_at) = 2025
+    GROUP BY month ORDER BY month
+
+- id: q09
+  level: hard
+  question: what was revenue last month?
+  definition: previous calendar month by order_items.created_at, SUM(sale_price) excluding Cancelled and Returned, rounded to 2 decimals (order date, not delivery date; returns excluded even if returned later)
+  gold_sql: |
+    SELECT ROUND(SUM(sale_price), 2)
+    FROM order_items
+    WHERE status NOT IN ('Cancelled', 'Returned')
+      AND created_at >= DATE_TRUNC('month', CURRENT_DATE) - INTERVAL 1 MONTH
+      AND created_at <  DATE_TRUNC('month', CURRENT_DATE)
+
+- id: q10
+  level: hard
+  question: what % of customers come back and order again?
+  definition: users with 2+ non-cancelled orders / users with 1+ non-cancelled order, percentage with 1 decimal, all time
+  gold_sql: |
+    SELECT ROUND(100.0 * COUNT(*) FILTER (WHERE n >= 2) / COUNT(*), 1)
+    FROM (SELECT user_id, COUNT(*) AS n FROM orders WHERE status <> 'Cancelled' GROUP BY user_id)
+
+# q11-q50 added 2026-12-14; definitions approved by Bassam 2026-12-14.
+# Terms in glossary.md are reused on purpose; new terms (AOV, margin, conversion, active) are not in the glossary yet.
+
+- id: q11
+  level: easy
+  question: how many products do we sell?
+  definition: rows in products
+  gold_sql: SELECT COUNT(*) FROM products
+
+- id: q12
+  level: easy
+  question: how many distribution centers do we have?
+  definition: rows in distribution_centers
+  gold_sql: SELECT COUNT(*) FROM distribution_centers
+
+- id: q13
+  level: easy
+  question: how many women and how many men are in our customer base?
+  definition: users by gender (F, M)
+  gold_sql: SELECT gender, COUNT(*) FROM users GROUP BY gender
+
+- id: q14
+  level: easy
+  question: what's our most expensive product?
+  definition: every product name at the highest retail_price (two products tie at 999.00)
+  gold_sql: SELECT name FROM products WHERE retail_price = (SELECT MAX(retail_price) FROM products)
+
+- id: q15
+  level: easy
+  question: how many orders are still processing?
+  definition: orders with status 'Processing'
+  gold_sql: SELECT COUNT(*) FROM orders WHERE status = 'Processing'
+
+- id: q16
+  level: easy
+  question: which browser do most of our site visits come from?
+  definition: events.browser with the most events
+  gold_sql: SELECT browser FROM events GROUP BY browser ORDER BY COUNT(*) DESC LIMIT 1
+
+- id: q17
+  level: easy
+  question: how many brands do we carry?
+  definition: distinct products.brand
+  gold_sql: SELECT COUNT(DISTINCT brand) FROM products
+
+- id: q18
+  level: easy
+  question: how many people signed up in 2025?
+  definition: users with created_at in calendar year 2025, UTC
+  gold_sql: SELECT COUNT(*) FROM users WHERE EXTRACT(year FROM created_at) = 2025
+
+- id: q19
+  level: easy
+  question: what's the average retail price of our jeans?
+  definition: mean retail_price of products in category 'Jeans', 2 decimals
+  gold_sql: SELECT ROUND(AVG(retail_price), 2) FROM products WHERE category = 'Jeans'
+
+- id: q20
+  level: easy
+  question: how many orders were returned?
+  definition: orders with status 'Returned'
+  gold_sql: SELECT COUNT(*) FROM orders WHERE status = 'Returned'
+
+- id: q21
+  level: easy
+  question: which product category has the most products?
+  definition: products.category with the highest product count
+  gold_sql: SELECT category FROM products GROUP BY category ORDER BY COUNT(*) DESC LIMIT 1
+
+- id: q22
+  level: easy
+  question: how many of our users are in Germany?
+  definition: users with country 'Germany'
+  gold_sql: SELECT COUNT(*) FROM users WHERE country = 'Germany'
+
+- id: q23
+  level: medium
+  question: revenue split between men's and women's departments?
+  definition: glossary revenue by products.department, 2 decimals
+  gold_sql: |
+    SELECT p.department, ROUND(SUM(oi.sale_price), 2)
+    FROM order_items oi JOIN products p ON p.id = oi.product_id
+    WHERE oi.status NOT IN ('Cancelled', 'Returned') GROUP BY p.department
+
+- id: q24
+  level: medium
+  ordered: true
+  question: top 3 categories by number of items sold?
+  definition: items sold = order_items not Cancelled and not Returned
+  gold_sql: |
+    SELECT p.category FROM order_items oi JOIN products p ON p.id = oi.product_id
+    WHERE oi.status NOT IN ('Cancelled', 'Returned')
+    GROUP BY p.category ORDER BY COUNT(*) DESC LIMIT 3
+
+- id: q25
+  level: medium
+  question: how many items has each distribution center shipped?
+  definition: order_items with shipped_at set, by the product's distribution center name, all statuses
+  gold_sql: |
+    SELECT dc.name, COUNT(*) FROM order_items oi
+    JOIN products p ON p.id = oi.product_id JOIN distribution_centers dc ON dc.id = p.distribution_center_id
+    WHERE oi.shipped_at IS NOT NULL GROUP BY dc.name
+
+- id: q26
+  level: medium
+  question: how many items are in an average order?
+  definition: mean orders.num_of_item over all orders, 2 decimals
+  gold_sql: SELECT ROUND(AVG(num_of_item), 2) FROM orders
+
+- id: q27
+  level: medium
+  question: which country brings us the most revenue?
+  definition: glossary revenue by the buyer's users.country
+  gold_sql: |
+    SELECT u.country FROM order_items oi JOIN users u ON u.id = oi.user_id
+    WHERE oi.status NOT IN ('Cancelled', 'Returned')
+    GROUP BY u.country ORDER BY SUM(oi.sale_price) DESC LIMIT 1
+
+- id: q28
+  level: medium
+  question: how many orders did each traffic source bring in 2025?
+  definition: glossary traffic source; orders created in 2025, all statuses
+  gold_sql: |
+    SELECT u.traffic_source, COUNT(*) FROM orders o JOIN users u ON u.id = o.user_id
+    WHERE EXTRACT(year FROM o.created_at) = 2025 GROUP BY u.traffic_source
+
+- id: q29
+  level: medium
+  question: what's the average age of people who have actually ordered?
+  definition: mean age of users with at least one order of any status, 1 decimal
+  gold_sql: SELECT ROUND(AVG(age), 1) FROM users WHERE id IN (SELECT user_id FROM orders)
+
+- id: q30
+  level: medium
+  question: how many products have never been sold?
+  definition: products with no order_items row at all, any status
+  gold_sql: SELECT COUNT(*) FROM products WHERE id NOT IN (SELECT product_id FROM order_items)
+  # The agents see the glossary, not this definition, and the glossary's "sold" excludes Cancelled and Returned.
+  # Both readings are accepted (see METHODOLOGY, answer-key check).
+  also_accept_sql: |
+    SELECT COUNT(*) FROM products WHERE id NOT IN
+      (SELECT product_id FROM order_items WHERE status NOT IN ('Cancelled', 'Returned'))
+
+- id: q31
+  level: medium
+  ordered: true
+  question: which 5 brands sell the most items?
+  definition: items sold as in q24, by products.brand
+  gold_sql: |
+    SELECT p.brand FROM order_items oi JOIN products p ON p.id = oi.product_id
+    WHERE oi.status NOT IN ('Cancelled', 'Returned')
+    GROUP BY p.brand ORDER BY COUNT(*) DESC LIMIT 5
+
+- id: q32
+  level: medium
+  question: revenue per year for 2023, 2024 and 2025?
+  definition: glossary revenue by calendar year of order_items.created_at, 2 decimals
+  gold_sql: |
+    SELECT EXTRACT(year FROM created_at) AS y, ROUND(SUM(sale_price), 2) FROM order_items
+    WHERE status NOT IN ('Cancelled', 'Returned') AND EXTRACT(year FROM created_at) BETWEEN 2023 AND 2025
+    GROUP BY y
+
+- id: q33
+  level: medium
+  question: how many sessions did the site have in November 2026?
+  definition: distinct events.session_id with an event in November 2026, UTC
+  gold_sql: |
+    SELECT COUNT(DISTINCT session_id) FROM events
+    WHERE created_at >= TIMESTAMPTZ '2026-11-01 00:00:00+00' AND created_at < TIMESTAMPTZ '2026-12-01 00:00:00+00'
+
+- id: q34
+  level: medium
+  question: which US state has the most users?
+  definition: users.state with the most users where country = 'United States'
+  gold_sql: SELECT state FROM users WHERE country = 'United States' GROUP BY state ORDER BY COUNT(*) DESC LIMIT 1
+
+- id: q35
+  level: medium
+  question: how many days does delivery take on average?
+  definition: mean of (orders.delivered_at - orders.created_at) in days (fractional), delivered orders only, 1 decimal
+  gold_sql: |
+    SELECT ROUND(AVG((epoch(delivered_at) - epoch(created_at)) / 86400), 1)
+    FROM orders WHERE delivered_at IS NOT NULL
+
+- id: q36
+  level: medium
+  question: what share of orders gets cancelled?
+  definition: cancelled orders / all orders, percentage, 1 decimal
+  gold_sql: SELECT ROUND(100.0 * COUNT(*) FILTER (WHERE status = 'Cancelled') / COUNT(*), 1) FROM orders
+
+- id: q37
+  level: hard
+  question: what's our average order value?
+  definition: glossary revenue / number of distinct orders that have at least one revenue item, 2 decimals
+  gold_sql: |
+    SELECT ROUND(SUM(sale_price) / COUNT(DISTINCT order_id), 2) FROM order_items
+    WHERE status NOT IN ('Cancelled', 'Returned')
+
+- id: q38
+  level: hard
+  question: what was revenue over the last 30 days?
+  definition: glossary revenue, order_items.created_at from CURRENT_DATE - 30 days (UTC) up to now; the data has future-dated items, which are excluded, 2 decimals
+  gold_sql: |
+    SELECT ROUND(SUM(sale_price), 2) FROM order_items
+    WHERE status NOT IN ('Cancelled', 'Returned') AND created_at >= CURRENT_DATE - INTERVAL 30 DAY
+      AND created_at <= CURRENT_TIMESTAMP
+
+- id: q39
+  level: hard
+  question: how much did revenue grow last month compared to the month before?
+  definition: (last month revenue - the month before) / the month before, glossary revenue and last month, percentage, 1 decimal
+  gold_sql: |
+    WITH m AS (
+      SELECT DATE_TRUNC('month', created_at) AS mo, SUM(sale_price) AS rev FROM order_items
+      WHERE status NOT IN ('Cancelled', 'Returned')
+        AND created_at >= DATE_TRUNC('month', CURRENT_DATE) - INTERVAL 2 MONTH
+        AND created_at <  DATE_TRUNC('month', CURRENT_DATE)
+      GROUP BY mo)
+    SELECT ROUND(100.0 * (MAX(rev) FILTER (WHERE mo = (SELECT MAX(mo) FROM m))
+                        - MAX(rev) FILTER (WHERE mo = (SELECT MIN(mo) FROM m)))
+                 / MAX(rev) FILTER (WHERE mo = (SELECT MIN(mo) FROM m)), 1) FROM m
+
+- id: q40
+  level: hard
+  question: what's our gross margin by department?
+  definition: (revenue - products.cost of the same items) / revenue, glossary revenue items only, by department, percentage, 1 decimal
+  gold_sql: |
+    SELECT p.department, ROUND(100.0 * (SUM(oi.sale_price) - SUM(p.cost)) / SUM(oi.sale_price), 1)
+    FROM order_items oi JOIN products p ON p.id = oi.product_id
+    WHERE oi.status NOT IN ('Cancelled', 'Returned') GROUP BY p.department
+
+- id: q41
+  level: hard
+  question: what % of site sessions end up buying something?
+  definition: sessions with at least one 'purchase' event / all sessions, percentage, 1 decimal
+  gold_sql: |
+    SELECT ROUND(100.0 * COUNT(DISTINCT session_id) FILTER (WHERE event_type = 'purchase')
+                 / COUNT(DISTINCT session_id), 1) FROM events
+
+- id: q42
+  level: hard
+  question: how many active customers did we have last month?
+  definition: distinct users with at least one non-Cancelled order created last month (glossary last month)
+  gold_sql: |
+    SELECT COUNT(DISTINCT user_id) FROM orders
+    WHERE status <> 'Cancelled'
+      AND created_at >= DATE_TRUNC('month', CURRENT_DATE) - INTERVAL 1 MONTH
+      AND created_at <  DATE_TRUNC('month', CURRENT_DATE)
+
+- id: q43
+  level: hard
+  question: what share of revenue comes from repeat customers?
+  definition: revenue from users with 2+ non-Cancelled orders / total revenue, glossary terms, percentage, 1 decimal
+  gold_sql: |
+    WITH rep AS (SELECT user_id FROM orders WHERE status <> 'Cancelled' GROUP BY user_id HAVING COUNT(*) >= 2)
+    SELECT ROUND(100.0 * SUM(sale_price) FILTER (WHERE user_id IN (SELECT user_id FROM rep)) / SUM(sale_price), 1)
+    FROM order_items WHERE status NOT IN ('Cancelled', 'Returned')
+
+- id: q44
+  level: hard
+  question: which category grew revenue the most from 2024 to 2025?
+  definition: largest absolute increase in glossary revenue, 2025 minus 2024, by products.category (absolute, not %)
+  gold_sql: |
+    SELECT p.category FROM order_items oi JOIN products p ON p.id = oi.product_id
+    WHERE oi.status NOT IN ('Cancelled', 'Returned') AND EXTRACT(year FROM oi.created_at) IN (2024, 2025)
+    GROUP BY p.category
+    ORDER BY SUM(oi.sale_price) FILTER (WHERE EXTRACT(year FROM oi.created_at) = 2025)
+           - SUM(oi.sale_price) FILTER (WHERE EXTRACT(year FROM oi.created_at) = 2024) DESC
+    LIMIT 1
+
+- id: q45
+  level: hard
+  question: how many new customers did we get in 2025?
+  definition: users whose first non-Cancelled order was created in 2025 (by first order, not sign-up date)
+  gold_sql: |
+    SELECT COUNT(*) FROM (SELECT user_id, MIN(created_at) AS first_order FROM orders
+                          WHERE status <> 'Cancelled' GROUP BY user_id)
+    WHERE EXTRACT(year FROM first_order) = 2025
+
+- id: q46
+  level: hard
+  question: how long do customers wait between their first and second order?
+  definition: mean days (fractional) between first and second non-Cancelled order, users with 2+ such orders, 1 decimal
+  gold_sql: |
+    WITH o AS (SELECT user_id, created_at,
+                      ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY created_at) AS n
+               FROM orders WHERE status <> 'Cancelled')
+    SELECT ROUND(AVG((epoch(b.created_at) - epoch(a.created_at)) / 86400), 1)
+    FROM o a JOIN o b ON a.user_id = b.user_id AND a.n = 1 AND b.n = 2
+
+- id: q47
+  level: hard
+  ordered: true
+  question: top 3 traffic sources by revenue?
+  definition: glossary revenue and traffic source
+  gold_sql: |
+    SELECT u.traffic_source FROM order_items oi JOIN users u ON u.id = oi.user_id
+    WHERE oi.status NOT IN ('Cancelled', 'Returned')
+    GROUP BY u.traffic_source ORDER BY SUM(oi.sale_price) DESC LIMIT 3
+
+- id: q48
+  level: hard
+  question: return rate for men's vs women's departments?
+  definition: glossary return rate by products.department, percentage, 1 decimal
+  gold_sql: |
+    SELECT p.department, ROUND(100.0 * COUNT(*) FILTER (WHERE oi.status = 'Returned') / COUNT(*), 1)
+    FROM order_items oi JOIN products p ON p.id = oi.product_id
+    WHERE oi.status <> 'Cancelled' GROUP BY p.department
+
+- id: q49
+  level: hard
+  question: how many items are sitting in inventory unsold?
+  definition: inventory_items with sold_at empty
+  gold_sql: SELECT COUNT(*) FROM inventory_items WHERE sold_at IS NULL
+
+- id: q50
+  level: hard
+  question: revenue last month for each distribution center?
+  definition: glossary revenue and last month, by the product's distribution center name, 2 decimals
+  gold_sql: |
+    SELECT dc.name, ROUND(SUM(oi.sale_price), 2) FROM order_items oi
+    JOIN products p ON p.id = oi.product_id JOIN distribution_centers dc ON dc.id = p.distribution_center_id
+    WHERE oi.status NOT IN ('Cancelled', 'Returned')
+      AND oi.created_at >= DATE_TRUNC('month', CURRENT_DATE) - INTERVAL 1 MONTH
+      AND oi.created_at <  DATE_TRUNC('month', CURRENT_DATE)
+    GROUP BY dc.name

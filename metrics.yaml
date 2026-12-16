@@ -1,0 +1,266 @@
+# Certified metrics: the one official SQL for each business number.
+# Seeded into OpenMetadata (python metrics.py seed); the agent reads them from there.
+#
+# sql is a template: {dimensions}, {filters} and {group_by} are filled by query_metric,
+# only with dimension names listed below, so the agent never writes this SQL itself.
+# time is the date column used for periods and the month/year dimensions.
+# covers lists the eval questions this metric answers (the rest are held out on purpose).
+
+domains:
+  Sales: Orders, revenue and what customers buy.
+  Customers: Who our customers are and how they come back.
+  Operations: Shipping and delivery.
+  Marketing: Site traffic and conversion.
+
+metrics:
+  - name: revenue
+    domain: Sales
+    description: Money from items that were not Cancelled and not Returned (sale_price).
+    type: SUM
+    unit: DOLLARS
+    sql: |
+      SELECT {dimensions} ROUND(SUM(oi.sale_price), 2) AS value
+      FROM order_items oi
+        JOIN products p ON p.id = oi.product_id
+        JOIN users u ON u.id = oi.user_id
+        JOIN distribution_centers dc ON dc.id = p.distribution_center_id
+      WHERE oi.status NOT IN ('Cancelled', 'Returned') {filters}
+      {group_by}
+    time: oi.created_at
+    dimensions: {category: p.category, brand: p.brand, department: p.department, country: u.country,
+                 traffic_source: u.traffic_source, distribution_center: dc.name}
+    covers: [q05, q09, q23, q27, q32, q38, q39, q44, q47, q50]
+
+  - name: items_sold
+    domain: Sales
+    description: Number of order items that were not Cancelled and not Returned.
+    type: COUNT
+    unit: COUNT
+    sql: |
+      SELECT {dimensions} COUNT(*) AS value
+      FROM order_items oi
+        JOIN products p ON p.id = oi.product_id
+        JOIN users u ON u.id = oi.user_id
+      WHERE oi.status NOT IN ('Cancelled', 'Returned') {filters}
+      {group_by}
+    time: oi.created_at
+    dimensions: {category: p.category, brand: p.brand, department: p.department, country: u.country}
+    covers: [q24, q31]
+
+  - name: orders
+    domain: Sales
+    description: Number of orders, every status. Filter by status for cancelled, returned, processing and so on.
+    type: COUNT
+    unit: COUNT
+    sql: |
+      SELECT {dimensions} COUNT(*) AS value
+      FROM orders o JOIN users u ON u.id = o.user_id
+      WHERE TRUE {filters}
+      {group_by}
+    time: o.created_at
+    dimensions: {status: o.status, traffic_source: u.traffic_source, country: u.country}
+    covers: [q02, q06, q08, q15, q20, q28]
+
+  - name: cancellation_rate
+    domain: Sales
+    description: Cancelled orders divided by all orders, percentage.
+    type: PERCENTAGE
+    unit: PERCENTAGE
+    sql: |
+      SELECT {dimensions} ROUND(100.0 * COUNT(*) FILTER (WHERE o.status = 'Cancelled') / COUNT(*), 1) AS value
+      FROM orders o JOIN users u ON u.id = o.user_id
+      WHERE TRUE {filters}
+      {group_by}
+    time: o.created_at
+    dimensions: {traffic_source: u.traffic_source, country: u.country}
+    covers: [q36]
+
+  - name: return_rate
+    domain: Sales
+    description: Returned items divided by all items that are not Cancelled, percentage.
+    type: PERCENTAGE
+    unit: PERCENTAGE
+    sql: |
+      SELECT {dimensions} ROUND(100.0 * COUNT(*) FILTER (WHERE oi.status = 'Returned') / COUNT(*), 1) AS value
+      FROM order_items oi JOIN products p ON p.id = oi.product_id
+      WHERE oi.status <> 'Cancelled' {filters}
+      {group_by}
+    time: oi.created_at
+    dimensions: {category: p.category, brand: p.brand, department: p.department}
+    covers: [q07, q48]
+
+  - name: average_order_value
+    domain: Sales
+    description: Revenue divided by the number of orders that have revenue items.
+    type: AVERAGE
+    unit: DOLLARS
+    sql: |
+      SELECT {dimensions} ROUND(SUM(oi.sale_price) / COUNT(DISTINCT oi.order_id), 2) AS value
+      FROM order_items oi JOIN users u ON u.id = oi.user_id
+      WHERE oi.status NOT IN ('Cancelled', 'Returned') {filters}
+      {group_by}
+    time: oi.created_at
+    dimensions: {country: u.country, traffic_source: u.traffic_source}
+    covers: [q37]
+
+  - name: gross_margin
+    domain: Sales
+    description: (Revenue minus product cost of the same items) divided by revenue, percentage.
+    type: PERCENTAGE
+    unit: PERCENTAGE
+    sql: |
+      SELECT {dimensions} ROUND(100.0 * (SUM(oi.sale_price) - SUM(p.cost)) / SUM(oi.sale_price), 1) AS value
+      FROM order_items oi JOIN products p ON p.id = oi.product_id
+      WHERE oi.status NOT IN ('Cancelled', 'Returned') {filters}
+      {group_by}
+    time: oi.created_at
+    dimensions: {category: p.category, brand: p.brand, department: p.department}
+    covers: [q40]
+
+  - name: customers
+    domain: Customers
+    description: Number of users (every signed-up user is a customer, ordered or not). time is the sign-up date.
+    type: COUNT
+    unit: COUNT
+    sql: |
+      SELECT {dimensions} COUNT(*) AS value
+      FROM users u
+      WHERE TRUE {filters}
+      {group_by}
+    time: u.created_at
+    dimensions: {country: u.country, state: u.state, gender: u.gender, traffic_source: u.traffic_source}
+    covers: [q01, q03, q13, q18, q22, q34]
+
+  - name: average_customer_age
+    domain: Customers
+    description: Mean age of all users.
+    type: AVERAGE
+    unit: OTHER
+    custom_unit: years
+    sql: |
+      SELECT {dimensions} ROUND(AVG(u.age), 1) AS value
+      FROM users u
+      WHERE TRUE {filters}
+      {group_by}
+    time: u.created_at
+    dimensions: {country: u.country, gender: u.gender}
+    covers: [q04]
+
+  - name: repeat_customer_rate
+    domain: Customers
+    description: Among users with at least one order that is not Cancelled, the share with two or more, percentage.
+    type: PERCENTAGE
+    unit: PERCENTAGE
+    sql: |
+      SELECT {dimensions} ROUND(100.0 * COUNT(*) FILTER (WHERE c.n >= 2) / COUNT(*), 1) AS value
+      FROM (SELECT user_id, COUNT(*) AS n FROM orders WHERE status <> 'Cancelled' GROUP BY user_id) c
+        JOIN users u ON u.id = c.user_id
+      WHERE TRUE {filters}
+      {group_by}
+    dimensions: {country: u.country, traffic_source: u.traffic_source}
+    covers: [q10]
+
+  - name: repeat_revenue_share
+    domain: Customers
+    description: Share of revenue that comes from repeat customers (2+ orders not Cancelled), percentage.
+    type: PERCENTAGE
+    unit: PERCENTAGE
+    sql: |
+      SELECT {dimensions} ROUND(100.0 * SUM(oi.sale_price) FILTER (WHERE oi.user_id IN (
+               SELECT user_id FROM orders WHERE status <> 'Cancelled' GROUP BY user_id HAVING COUNT(*) >= 2))
+             / SUM(oi.sale_price), 1) AS value
+      FROM order_items oi
+      WHERE oi.status NOT IN ('Cancelled', 'Returned') {filters}
+      {group_by}
+    time: oi.created_at
+    dimensions: {}
+    covers: [q43]
+
+  - name: active_customers
+    domain: Customers
+    description: Distinct users with at least one order that is not Cancelled in the period.
+    type: COUNT
+    unit: COUNT
+    sql: |
+      SELECT {dimensions} COUNT(DISTINCT o.user_id) AS value
+      FROM orders o JOIN users u ON u.id = o.user_id
+      WHERE o.status <> 'Cancelled' {filters}
+      {group_by}
+    time: o.created_at
+    dimensions: {country: u.country, traffic_source: u.traffic_source}
+    covers: [q42]
+
+  - name: new_customers
+    domain: Customers
+    description: Users whose first order that is not Cancelled falls in the period (not the sign-up date).
+    type: COUNT
+    unit: COUNT
+    sql: |
+      SELECT {dimensions} COUNT(*) AS value
+      FROM (SELECT user_id, MIN(created_at) AS first_order FROM orders WHERE status <> 'Cancelled' GROUP BY user_id) f
+        JOIN users u ON u.id = f.user_id
+      WHERE TRUE {filters}
+      {group_by}
+    time: f.first_order
+    dimensions: {country: u.country, traffic_source: u.traffic_source}
+    covers: [q45]
+
+  - name: avg_delivery_days
+    domain: Operations
+    description: Mean days from order creation to delivery, delivered orders only.
+    type: AVERAGE
+    unit: OTHER
+    custom_unit: days
+    sql: |
+      SELECT {dimensions} ROUND(AVG((epoch(o.delivered_at) - epoch(o.created_at)) / 86400), 1) AS value
+      FROM orders o JOIN users u ON u.id = o.user_id
+      WHERE o.delivered_at IS NOT NULL {filters}
+      {group_by}
+    time: o.created_at
+    dimensions: {country: u.country}
+    covers: [q35]
+
+  - name: items_shipped
+    domain: Operations
+    description: Order items with a ship date, any status, by the product's distribution center.
+    type: COUNT
+    unit: COUNT
+    sql: |
+      SELECT {dimensions} COUNT(*) AS value
+      FROM order_items oi
+        JOIN products p ON p.id = oi.product_id
+        JOIN distribution_centers dc ON dc.id = p.distribution_center_id
+      WHERE oi.shipped_at IS NOT NULL {filters}
+      {group_by}
+    time: oi.shipped_at
+    dimensions: {distribution_center: dc.name, category: p.category}
+    covers: [q25]
+
+  - name: sessions
+    domain: Marketing
+    description: Distinct website sessions (events.session_id).
+    type: COUNT
+    unit: COUNT
+    sql: |
+      SELECT {dimensions} COUNT(DISTINCT e.session_id) AS value
+      FROM events e
+      WHERE TRUE {filters}
+      {group_by}
+    time: e.created_at
+    dimensions: {browser: e.browser, traffic_source: e.traffic_source}
+    covers: [q33]
+
+  - name: conversion_rate
+    domain: Marketing
+    description: Sessions with at least one purchase event divided by all sessions, percentage.
+    type: PERCENTAGE
+    unit: PERCENTAGE
+    sql: |
+      SELECT {dimensions} ROUND(100.0 * COUNT(DISTINCT e.session_id) FILTER (WHERE e.event_type = 'purchase')
+             / COUNT(DISTINCT e.session_id), 1) AS value
+      FROM events e
+      WHERE TRUE {filters}
+      {group_by}
+    time: e.created_at
+    dimensions: {browser: e.browser, traffic_source: e.traffic_source}
+    covers: [q41]

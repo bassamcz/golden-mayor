@@ -1,0 +1,409 @@
+{
+  "provider": "anthropic",
+  "model": "claude-sonnet-5-5",
+  "glossary": true,
+  "score": 46,
+  "total": 50,
+  "results": [
+    {
+      "id": "q01",
+      "correct": true,
+      "sql": "select count(*) as user_count from users",
+      "answer": "There are 100,000 users. That counts every row in the `users` table, whether or not the user has placed an order.",
+      "why": "",
+      "level": "easy"
+    },
+    {
+      "id": "q02",
+      "correct": true,
+      "sql": "select count(*) from orders where status='Cancelled'",
+      "answer": "18,596 orders were cancelled. That is the number of rows in the `orders` table with status \"Cancelled\".",
+      "why": "",
+      "level": "easy"
+    },
+    {
+      "id": "q03",
+      "correct": true,
+      "sql": "select country, count(*) as users from users group by country order by users desc limit 1",
+      "answer": "Most of your users come from China, with 33,681 users.",
+      "why": "",
+      "level": "easy"
+    },
+    {
+      "id": "q04",
+      "correct": true,
+      "sql": "select avg(age) as avg_age from users",
+      "answer": "The average age of your customers is about 41.0 years. This counts every row in `users`, including people who haven't placed an order.",
+      "why": "",
+      "level": "easy"
+    },
+    {
+      "id": "q05",
+      "correct": true,
+      "sql": "select p.brand, round(sum(oi.sale_price),2) revenue from order_items oi join products p on p.id=oi.product_id where oi.status not in ('Cancelled','Returned') group by 1 order by 2 desc limit 5",
+      "answer": "The top 5 brands by revenue are below. Revenue is the sum of sale prices for items that aren't Cancelled or Returned.\n\n| Rank | Brand | Revenue |\n|---|---|---|\n| 1 | Calvin Klein | $153,998.34 |\n| 2 | Diesel | $141,729.55 |\n| 3 | 7 For All Mankind | $138,395.05 |\n| 4 | True Religion | $132,755.72 |\n| 5 | Carhartt | $129,996.59 |",
+      "why": "",
+      "level": "medium"
+    },
+    {
+      "id": "q06",
+      "correct": true,
+      "sql": "select u.traffic_source, count(*) as orders from orders o join users u on u.id=o.user_id group by 1 order by 2 desc limit 1",
+      "answer": "Search brings in the most orders, with 87,159. I used each order's user sign-up traffic source and counted all orders, cancelled ones included. I didn't check whether excluding cancelled orders would change the ranking.",
+      "why": "",
+      "level": "medium"
+    },
+    {
+      "id": "q07",
+      "correct": true,
+      "sql": "select p.category, round(100.0*count(*) filter (where oi.status='Returned')/count(*),2) as return_rate_pct from order_items oi join products p on p.id=oi.product_id where oi.status<>'Cancelled' group by 1 order by 2 desc",
+      "answer": "Return rates by product category, highest first. Return rate is returned items divided by all non-cancelled items.\n\n| Category | Return rate (%) |\n|---|---|\n| Jumpsuits & Rompers | 13.43 |\n| Suits | 12.92 |\n| Suits & Sport Coats | 12.68 |\n| Pants | 12.42 |\n| Active | 12.41 |\n| Leggings | 12.35 |\n| Maternity | 12.26 |\n| Intimates | 12.04 |\n| Sweaters | 11.91 |\n| Dresses | 11.80 |\n| Socks | 11.73 |\n| Underwear | 11.71 |\n| Swim | 11.67 |\n| Blazers & Jackets | 11.65 |\n| Tops & Tees | 11.65 |\n| Socks & Hosiery | 11.64 |\n| Pants & Capris | 11.61 |\n| Sleep & Lounge | 11.59 |\n| Shorts | 11.57 |\n| Accessories | 11.53 |\n| Jeans | 11.47 |\n| Outerwear & Coats | 11.43 |\n| Skirts | 11.42 |\n| Plus | 11.31 |\n| Fashion Hoodies & Sweatshirts | 10.90 |\n| Clothing Sets | 10.11 |\n\nRates are fairly tight, from about 10% to 13.4%. Jumpsuits & Rompers is highest and Clothing Sets is lowest.\n\nSome categories look like near-duplicates, such as Suits and Suits & Sport Coats. I left them as they appear in the product data.",
+      "why": "",
+      "level": "medium"
+    },
+    {
+      "id": "q08",
+      "correct": true,
+      "sql": "select date_trunc('month', created_at at time zone 'UTC') as month, count(*) as orders from orders where created_at >= timestamp '2025-01-01 00:00:00+00' and created_at < timestamp '2026-01-01 00:00:00+00' group by 1 order by 1",
+      "answer": "These are the orders we got in each month of 2025, counting every order regardless of status and using UTC months:\n\n| Month | Orders |\n|---|---|\n| Jan | 1,803 |\n| Feb | 1,701 |\n| Mar | 1,981 |\n| Apr | 1,959 |\n| May | 2,033 |\n| Jun | 2,065 |\n| Jul | 2,289 |\n| Aug | 2,275 |\n| Sep | 2,304 |\n| Oct | 2,504 |\n| Nov | 2,517 |\n| Dec | 2,708 |\n\nOrders dipped slightly in February. They then rose through the year, with a small dip in August, and peaked in December.",
+      "why": "",
+      "level": "medium"
+    },
+    {
+      "id": "q09",
+      "correct": true,
+      "sql": "select sum(sale_price) as revenue from order_items where status not in ('Cancelled','Returned') and created_at >= timestamptz '2026-11-01 00:00:00+00' and created_at < timestamptz '2026-12-01 00:00:00+00'",
+      "answer": "Revenue last month (November 2026) was about **$377,000.29**. That is the sum of `sale_price` for items that weren't Cancelled or Returned, with items assigned to the month by order date in UTC.\n\nI took \"last month\" to mean November 2026, because the database's current date is 14 December 2026.",
+      "why": "",
+      "level": "hard"
+    },
+    {
+      "id": "q10",
+      "correct": true,
+      "sql": "with c as (select user_id, count(*) n from orders where status<>'Cancelled' group by user_id) select round(100.0*count(*) filter (where n>=2)/count(*),2) as repeat_customer_rate_pct from c",
+      "answer": "About 33.11% of customers who have placed an order come back and order again. That is the share of users with at least one non-cancelled order who have two or more non-cancelled orders.",
+      "why": "",
+      "level": "hard"
+    },
+    {
+      "id": "q11",
+      "correct": true,
+      "sql": "select count(*) as products from products",
+      "answer": "We have 29,120 products in the catalog.",
+      "why": "",
+      "level": "easy"
+    },
+    {
+      "id": "q12",
+      "correct": true,
+      "sql": "select count(*) as distribution_centers from distribution_centers",
+      "answer": "You have 10 distribution centers.",
+      "why": "",
+      "level": "easy"
+    },
+    {
+      "id": "q13",
+      "correct": true,
+      "sql": "select gender, count(*) as customers from users group by gender order by gender",
+      "answer": "Your customer base has 50,042 women (F) and 49,958 men (M). I counted every row in `users`, which is how the glossary defines a customer. That includes people who haven't placed an order.",
+      "why": "",
+      "level": "easy"
+    },
+    {
+      "id": "q14",
+      "correct": true,
+      "sql": "select name, brand, retail_price from products where retail_price=(select max(retail_price) from products)",
+      "answer": "Two products tie for most expensive, both at a retail price of $999.00:\n- Alpha Industries Rip Stop Short (Alpha Industries)\n- Darla (Alpha Industries)",
+      "why": "",
+      "level": "easy"
+    },
+    {
+      "id": "q15",
+      "correct": true,
+      "sql": "select count(*) as processing_orders from orders where status='Processing'",
+      "answer": "There are **25,017 orders** with a status of \"Processing\" in the orders table.",
+      "why": "",
+      "level": "easy"
+    },
+    {
+      "id": "q16",
+      "correct": true,
+      "sql": "select browser, count(distinct session_id) as visits from events group by browser order by visits desc limit 1",
+      "answer": "Most site visits come from Chrome, with 339,999 unique sessions. I counted a visit as a distinct session.",
+      "why": "",
+      "level": "easy"
+    },
+    {
+      "id": "q17",
+      "correct": true,
+      "sql": "select count(distinct brand) as brands from products where brand is not null and brand<>''",
+      "answer": "You carry 2,756 distinct brands in the products catalog. I left out products with a blank or missing brand.",
+      "why": "",
+      "level": "easy"
+    },
+    {
+      "id": "q18",
+      "correct": true,
+      "sql": "select count(*) from users where created_at >= '2025-01-01' and created_at < '2026-01-01'",
+      "answer": "12,135 people signed up in 2025. That counts every row in `users` with a `created_at` date in calendar year 2025.",
+      "why": "",
+      "level": "easy"
+    },
+    {
+      "id": "q19",
+      "correct": true,
+      "sql": "select round(avg(retail_price),2) as avg_retail_price from products where category='Jeans'",
+      "answer": "The average retail price of your jeans is **$97.85**. That's across the 1,999 products in the \"Jeans\" category.\n\nI used the category field only. Some products in other categories, such as Maternity and Shorts, also have \"jean\" in their name. I left those out.",
+      "why": "",
+      "level": "easy"
+    },
+    {
+      "id": "q20",
+      "correct": true,
+      "sql": "select count(*) as returned_orders from orders where status='Returned'",
+      "answer": "12,360 orders were returned. I got the same count three ways: orders with status \"Returned\", orders with a return date, and distinct orders that have a returned item.",
+      "why": "",
+      "level": "easy"
+    },
+    {
+      "id": "q21",
+      "correct": true,
+      "sql": "select category from products group by category order by count(*) desc limit 1",
+      "answer": "Intimates has the most products, with 2,363. Jeans is next with 1,999, then Tops & Tees with 1,868.",
+      "why": "",
+      "level": "easy"
+    },
+    {
+      "id": "q22",
+      "correct": true,
+      "sql": "select count(*) from users where country ilike '%germany%' or country='DE'",
+      "answer": "You have 4,187 users in Germany.",
+      "why": "",
+      "level": "easy"
+    },
+    {
+      "id": "q23",
+      "correct": true,
+      "sql": "select p.department, round(sum(oi.sale_price),2) revenue from order_items oi join products p on p.id=oi.product_id where oi.status not in ('Cancelled','Returned') group by 1 order by 1",
+      "answer": "Revenue by department, excluding Cancelled and Returned items:\n\n| Department | Revenue |\n|---|---|\n| Men | $4,254,353.05 |\n| Women | $3,820,442.78 |\n\nMen's brings in about $434K more than Women's.",
+      "why": "",
+      "level": "medium"
+    },
+    {
+      "id": "q24",
+      "correct": true,
+      "sql": "select p.category, count(*) items_sold from order_items oi join products p on p.id=oi.product_id where oi.status not in ('Cancelled','Returned') group by 1 order by 2 desc limit 3",
+      "answer": "The top 3 categories by number of items sold are:\n\n1. Intimates: 9,947 items\n2. Jeans: 9,203 items\n3. Fashion Hoodies & Sweatshirts: 8,939 items\n\nThe glossary doesn't define \"items sold\". I counted order items whose status is not Cancelled and not Returned, which is the same filter the glossary uses for revenue. If you'd rather count returned items as sold, the numbers would change.",
+      "why": "",
+      "level": "medium"
+    },
+    {
+      "id": "q25",
+      "correct": true,
+      "sql": "select d.id, d.name, count(oi.id) as items_shipped from distribution_centers d left join inventory_items i on i.product_distribution_center_id=d.id left join order_items oi on oi.inventory_item_id=i.id and oi.shipped_at is not null group by d.id, d.name order by d.id",
+      "answer": "Here is how many items each distribution center has shipped. I counted order items that have a shipped date, and linked each item to its center through the inventory item.\n\n| Distribution center | Items shipped |\n|---|---|\n| Memphis TN | 15,678 |\n| Chicago IL | 15,474 |\n| Houston TX | 14,669 |\n| Mobile AL | 11,840 |\n| Los Angeles CA | 11,333 |\n| Philadelphia PA | 10,953 |\n| Charleston SC | 10,787 |\n| Port Authority of New York/New Jersey NY/NJ | 10,525 |\n| New Orleans LA | 8,242 |\n| Savannah GA | 7,650 |\n\nMemphis ships the most and Savannah the fewest.",
+      "why": "",
+      "level": "medium"
+    },
+    {
+      "id": "q26",
+      "correct": true,
+      "sql": "select (select count(*)*1.0/count(distinct order_id) from order_items) as from_items, (select avg(num_of_item) from orders) as from_orders",
+      "answer": "An average order contains about 1.45 items. Both `order_items` (item rows per order) and `orders.num_of_item` give the same figure, 1.4466.",
+      "why": "",
+      "level": "medium"
+    },
+    {
+      "id": "q27",
+      "correct": true,
+      "sql": "select u.country, sum(oi.sale_price) revenue from order_items oi join users u on u.id=oi.user_id where oi.status not in ('Cancelled','Returned') group by 1 order by 2 desc limit 1",
+      "answer": "China brings in the most revenue, at about $2,728,492. That counts item sales that weren't cancelled or returned, grouped by each customer's country.",
+      "why": "",
+      "level": "medium"
+    },
+    {
+      "id": "q28",
+      "correct": true,
+      "sql": "select u.traffic_source, count(*) as orders from orders o join users u on u.id=o.user_id where o.created_at >= TIMESTAMPTZ '2025-01-01 00:00:00+00' and o.created_at < TIMESTAMPTZ '2026-01-01 00:00:00+00' group by 1 order by 2 desc",
+      "answer": "In 2025, orders by the traffic source of the user who placed them (where that user signed up):\n\n| Traffic source | Orders |\n|---|---|\n| Search | 18,319 |\n| Organic | 3,880 |\n| Facebook | 1,592 |\n| Email | 1,360 |\n| Display | 988 |\n\nI counted every order placed in 2025 (UTC), whatever its status, including cancelled and returned ones. You didn't say whether to exclude those, so tell me if you want them left out.",
+      "why": "",
+      "level": "medium"
+    },
+    {
+      "id": "q29",
+      "correct": false,
+      "sql": "select round(avg(age),2) avg_age from users where id in (select user_id from orders where status<>'Cancelled')",
+      "answer": "The average age of customers who have actually ordered is about **41.0 years** (41.02). I counted users with at least one order that isn't Cancelled. If you also count users whose only orders were cancelled, the average is 41.05, so the choice makes almost no difference.",
+      "why": "gold [(41.1,)] vs agent [(41.02,)]",
+      "level": "medium"
+    },
+    {
+      "id": "q30",
+      "correct": true,
+      "sql": "select count(*) as never_sold_products from products p where not exists (select 1 from order_items oi where oi.product_id=p.id)",
+      "answer": "74 products have never been sold. These are products that don't appear in any order item. I counted any order item, whatever its status, so a product whose only orders were cancelled or returned still counts as sold.",
+      "why": "",
+      "level": "medium"
+    },
+    {
+      "id": "q31",
+      "correct": true,
+      "sql": "select p.brand, count(*) items_sold from order_items oi join products p on p.id=oi.product_id where oi.status not in ('Cancelled','Returned') group by 1 order by 2 desc limit 5",
+      "answer": "The top 5 brands by items sold are:\n\n1. Allegra K: 4,546\n2. Calvin Klein: 2,406\n3. Carhartt: 1,895\n4. Hanes: 1,506\n5. Volcom: 1,376\n\nI counted order items and left out Cancelled and Returned ones, the same filter the revenue definition uses. You didn't say how to treat those statuses, so that was my choice. Counting returned items as sold could change the counts and possibly the order.",
+      "why": "",
+      "level": "medium"
+    },
+    {
+      "id": "q32",
+      "correct": true,
+      "sql": "select year(created_at AT TIME ZONE 'UTC') as yr, sum(sale_price) as revenue from order_items where status not in ('Cancelled','Returned') and year(created_at AT TIME ZONE 'UTC') in (2023,2024,2025) group by 1 order by 1",
+      "answer": "Revenue per year (excluding Cancelled and Returned items, by order date in UTC):\n\n- 2023: $837,695.89\n- 2024: $1,179,483.63\n- 2025: $1,698,385.15",
+      "why": "",
+      "level": "medium"
+    },
+    {
+      "id": "q33",
+      "correct": true,
+      "sql": "select count(distinct session_id) from events where created_at >= '2026-11-01' and created_at < '2026-12-01'",
+      "answer": "The site had 13,876 sessions in November 2026. I counted distinct `session_id` values in the events table for events created from 1 November up to, but not including, 1 December 2026.",
+      "why": "",
+      "level": "medium"
+    },
+    {
+      "id": "q34",
+      "correct": true,
+      "sql": "select state, count(*) n from users where country='United States' group by state order by n desc limit 1",
+      "answer": "California has the most users of any US state, with 3,717. Texas is next with 2,441, then Florida with 1,788. This counts every row in `users` whose country is \"United States\".",
+      "why": "",
+      "level": "medium"
+    },
+    {
+      "id": "q35",
+      "correct": false,
+      "sql": "select round(avg(date_diff('second', created_at, delivered_at))/86400.0,2) as avg_delivery_days from order_items where delivered_at is not null",
+      "answer": "Delivery takes about 3.05 days on average, measured from order placement to delivery across all delivered items.\n\nIf you only count from shipment to delivery, the average is about 2.5 days.",
+      "why": "gold [(4.0,)] vs agent [(3.05,)]",
+      "level": "medium"
+    },
+    {
+      "id": "q36",
+      "correct": true,
+      "sql": "select 100.0*count(*) filter (where status='Cancelled')/count(*) as pct_cancelled, count(*) total from orders",
+      "answer": "About 14.93% of orders are cancelled. That is based on all 124,544 rows in the `orders` table, where the order status is \"Cancelled\".",
+      "why": "",
+      "level": "medium"
+    },
+    {
+      "id": "q37",
+      "correct": true,
+      "sql": "select sum(sale_price)/count(distinct order_id) as aov, sum(sale_price) rev, count(distinct order_id) orders from order_items where status not in ('Cancelled','Returned')",
+      "answer": "Your average order value is about **$86.28**.\n\nThat is revenue of about $8.07M divided by 93,588 orders. Revenue follows the company definition, which leaves out Cancelled and Returned items. An order counts only if it has at least one item that isn't cancelled or returned.\n\nThe glossary doesn't define average order value, so I used revenue per order. If you'd rather include returned items, the figure would be higher.",
+      "why": "",
+      "level": "hard"
+    },
+    {
+      "id": "q38",
+      "correct": false,
+      "sql": "select sum(sale_price) as revenue from order_items where status not in ('Cancelled','Returned') and created_at >= current_timestamp - interval 30 day and created_at <= current_timestamp",
+      "answer": "Revenue over the last 30 days was about **$598,519**. That window runs from 30 days before now up to now. It counts order items that aren't Cancelled or Returned, per the company's revenue definition.\n\nThe order data runs a few days past today's date, to 17 Dec 2026. I left those later items out. Including them would raise the figure to about $670,756.",
+      "why": "gold [(673860.53,)] vs agent [(598518.8104448318,)]",
+      "level": "hard"
+    },
+    {
+      "id": "q39",
+      "correct": true,
+      "sql": "with r as (select sum(sale_price) filter (where created_at AT TIME ZONE 'UTC' >= timestamp '2026-11-01' and created_at AT TIME ZONE 'UTC' < timestamp '2026-12-01') nov, sum(sale_price) filter (where created_at AT TIME ZONE 'UTC' >= timestamp '2026-10-01' and created_at AT TIME ZONE 'UTC' < timestamp '2026-11-01') oct from order_items where status not in ('Cancelled','Returned')) select nov, oct, nov-oct as growth_abs, (nov/oct-1)*100 as growth_pct from r",
+      "answer": "Revenue grew by about 12.3% last month. I took \"last month\" as November 2026, based on the current date of 14 December 2026.\n\n- **November 2026:** about $377,000\n- **October 2026:** about $335,671\n- **Increase:** about $41,329\n\nRevenue counts item sale prices and leaves out Cancelled and Returned items.",
+      "why": "",
+      "level": "hard"
+    },
+    {
+      "id": "q40",
+      "correct": true,
+      "sql": "select p.department, round(sum(oi.sale_price),2) revenue, round(sum(ii.cost),2) cost, round(sum(oi.sale_price)-sum(ii.cost),2) gross_margin, round(100*(sum(oi.sale_price)-sum(ii.cost))/sum(oi.sale_price),2) gross_margin_pct\nfrom order_items oi join products p on p.id=oi.product_id join inventory_items ii on ii.id=oi.inventory_item_id\nwhere oi.status not in ('Cancelled','Returned') group by 1 order by 1",
+      "answer": "Gross margin by department, using revenue as defined in our glossary. That excludes Cancelled and Returned items. Cost comes from the inventory item cost.\n\n| Department | Revenue | Cost | Gross margin | Margin % |\n|---|---|---|---|---|\n| Men | $4,254,353 | $2,050,617 | $2,203,736 | 51.8% |\n| Women | $3,820,443 | $1,832,734 | $1,987,708 | 52.0% |\n\nThe two departments are about even. Women's margin percentage is slightly higher, and Men brings in more total margin because its revenue is higher.\n\nI took gross margin to mean revenue minus cost, shown in dollars and as a percentage of revenue. The glossary doesn't define it, so tell me if you use a different formula.",
+      "why": "",
+      "level": "hard"
+    },
+    {
+      "id": "q41",
+      "correct": true,
+      "sql": "select count(distinct session_id) total, count(distinct case when event_type='purchase' then session_id end) purchased, 100.0*count(distinct case when event_type='purchase' then session_id end)/count(distinct session_id) pct from events",
+      "answer": "About 26.5% of site sessions include a purchase. Of 680,170 sessions, 180,170 contain a \"purchase\" event.\n\nI counted a session as buying if it had at least one event of type \"purchase\". I didn't check whether those purchases were later cancelled or returned.",
+      "why": "",
+      "level": "hard"
+    },
+    {
+      "id": "q42",
+      "correct": true,
+      "sql": "select count(distinct user_id) from orders where status<>'Cancelled' and created_at at time zone 'UTC' >= timestamp '2026-11-01' and created_at at time zone 'UTC' < timestamp '2026-12-01'",
+      "answer": "We had **4,532 active customers last month (November 2026)**.\n\nYour glossary doesn't define \"active customer\", so I assumed it means a customer who placed at least one order that wasn't cancelled during that month. I used UTC order dates, as the glossary specifies for \"last month\".\n\nIf you count customers with any order, including cancelled ones, the figure is higher. A rougher count based on order items, which also included cancelled ones, gave 5,360. Tell me if your team defines \"active\" differently, for example by site activity, and I'll rerun it.",
+      "why": "",
+      "level": "hard"
+    },
+    {
+      "id": "q43",
+      "correct": true,
+      "sql": "with rep as (select user_id from orders where status<>'Cancelled' group by user_id having count(*)>=2)\nselect round(100*sum(case when oi.user_id in (select user_id from rep) then sale_price end)/sum(sale_price),2) as repeat_revenue_share_pct\nfrom order_items oi where status not in ('Cancelled','Returned')",
+      "answer": "About 54.44% of revenue comes from repeat customers.\n\nI counted a repeat customer as a user with two or more orders that are not Cancelled. Revenue is the sum of item sale prices, leaving out Cancelled and Returned items. The share is revenue from repeat customers' items divided by total revenue.",
+      "why": "",
+      "level": "hard"
+    },
+    {
+      "id": "q44",
+      "correct": true,
+      "sql": "select p.category, sum(case when year(oi.created_at AT TIME ZONE 'UTC')=2025 then sale_price else 0 end)-sum(case when year(oi.created_at AT TIME ZONE 'UTC')=2024 then sale_price else 0 end) as revenue_growth\nfrom order_items oi join products p on p.id=oi.product_id\nwhere oi.status not in ('Cancelled','Returned') group by 1 order by 2 desc limit 1",
+      "answer": "**Outerwear & Coats** grew revenue the most from 2024 to 2025. Its revenue rose by about $75,199, from about $138,158 in 2024 to about $213,357 in 2025.\n\nI counted revenue as sale price for items that were not Cancelled or Returned, and assigned each item to a year by its order date in UTC. I read \"grew the most\" as the largest dollar increase, not the largest percentage increase.\n\nThe next largest increases were Sweaters (about $48,758) and Jeans (about $42,456).",
+      "why": "",
+      "level": "hard"
+    },
+    {
+      "id": "q45",
+      "correct": false,
+      "sql": "select count(*) from users where created_at >= '2025-01-01' and created_at < '2026-01-01'",
+      "answer": "We got 12,135 new customers in 2025. That is the number of rows in `users` with a `created_at` date in calendar year 2025. Under our definition, a customer is any user row, whether or not they have ordered.",
+      "why": "gold [(14732,)] vs agent [(12135,)]",
+      "level": "hard"
+    },
+    {
+      "id": "q46",
+      "correct": true,
+      "sql": "with o as (select user_id, created_at, row_number() over (partition by user_id order by created_at, order_id) rn from orders where status <> 'Cancelled'),\np as (select a.user_id, date_diff('second', a.created_at, b.created_at)/86400.0 d from o a join o b on a.user_id=b.user_id and a.rn=1 and b.rn=2)\nselect count(*) users, round(avg(d),1) avg_days, round(median(d),1) median_days from p",
+      "answer": "Among customers with at least two non-cancelled orders (23,873 of them), the average wait between the first and second order is about 425 days. The median is about 271 days. The average is higher because a minority of customers wait much longer, so the median is the better guide to a typical wait.\n\nI excluded cancelled orders, in line with how the company defines repeat customers. Customers with only one order aren't in these figures.",
+      "why": "",
+      "level": "hard"
+    },
+    {
+      "id": "q47",
+      "correct": true,
+      "sql": "select u.traffic_source, round(sum(oi.sale_price),2) revenue from order_items oi join users u on u.id=oi.user_id where oi.status not in ('Cancelled','Returned') group by 1 order by 2 desc limit 3",
+      "answer": "The top 3 traffic sources by revenue are:\n\n| Rank | Traffic source | Revenue |\n|---|---|---|\n| 1 | Search | $5,639,121.38 |\n| 2 | Organic | $1,223,976.63 |\n| 3 | Facebook | $480,673.54 |\n\nRevenue counts only items that aren't Cancelled or Returned. Each order's traffic source is the one the customer signed up from.",
+      "why": "",
+      "level": "hard"
+    },
+    {
+      "id": "q48",
+      "correct": true,
+      "sql": "select p.department, 100.0*count(*) filter (where oi.status='Returned')/count(*) as return_rate_pct, count(*) filter (where oi.status='Returned') returned, count(*) as non_cancelled_items from order_items oi join products p on p.id=oi.product_id where oi.status<>'Cancelled' group by 1 order by 1",
+      "answer": "Men's and Women's departments have almost the same return rate:\n\n- **Men:** 11.75% (8,993 returned out of 76,525 non-cancelled items)\n- **Women:** 11.74% (9,022 returned out of 76,817 non-cancelled items)\n\nI calculated this per your glossary definition: returned items divided by all items that aren't Cancelled. I assigned each item to a department using the product's department.",
+      "why": "",
+      "level": "hard"
+    },
+    {
+      "id": "q49",
+      "correct": true,
+      "sql": "select count(*) from inventory_items where sold_at is null",
+      "answer": "There are 306,325 items sitting unsold in inventory. I counted the rows in `inventory_items` where `sold_at` is empty.",
+      "why": "",
+      "level": "hard"
+    },
+    {
+      "id": "q50",
+      "correct": true,
+      "sql": "select dc.name, round(sum(oi.sale_price),2) revenue\nfrom order_items oi\njoin inventory_items ii on ii.id=oi.inventory_item_id\njoin distribution_centers dc on dc.id=ii.product_distribution_center_id\nwhere oi.status not in ('Cancelled','Returned')\nand oi.created_at >= date_trunc('month', (now() at time zone 'UTC') - interval 1 month)::timestamp at time zone 'UTC'\nand oi.created_at < date_trunc('month', now() at time zone 'UTC')::timestamp at time zone 'UTC'\ngroup by dc.name order by revenue desc",
+      "answer": "Here is last month's revenue for each distribution center. Last month is the previous full calendar month in UTC. Revenue excludes Cancelled and Returned items.\n\n| Distribution center | Revenue |\n|---|---|\n| Houston TX | $57,360.48 |\n| Memphis TN | $51,961.46 |\n| Chicago IL | $47,250.25 |\n| Mobile AL | $40,899.25 |\n| Philadelphia PA | $39,033.19 |\n| Los Angeles CA | $34,430.79 |\n| Port Authority of New York/New Jersey NY/NJ | $32,350.22 |\n| Savannah GA | $26,695.80 |\n| New Orleans LA | $24,944.25 |\n| Charleston SC | $22,074.60 |\n\nI assigned each item to a distribution center through its inventory item record. Centers with no qualifying sales last month would not appear in the list.",
+      "why": "",
+      "level": "hard"
+    }
+  ]
+}

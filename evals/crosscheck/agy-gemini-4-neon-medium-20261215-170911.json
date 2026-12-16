@@ -1,0 +1,356 @@
+{
+  "model": "gemini-4-neon-medium",
+  "agree": 49,
+  "rows": [
+    {
+      "id": "q01",
+      "agree": true,
+      "sql": "SELECT COUNT(*) AS user_count FROM users;",
+      "gold": "[(100000,)]",
+      "got": "[(100000,)]"
+    },
+    {
+      "id": "q02",
+      "agree": true,
+      "sql": "SELECT COUNT(*) AS cancelled_orders\nFROM orders\nWHERE status = 'Cancelled';",
+      "gold": "[(18596,)]",
+      "got": "[(18596,)]"
+    },
+    {
+      "id": "q03",
+      "agree": true,
+      "sql": "SELECT country\nFROM users\nWHERE country IS NOT NULL\nGROUP BY country\nORDER BY COUNT(*) DESC\nLIMIT 1;",
+      "gold": "[('China',)]",
+      "got": "[('China',)]"
+    },
+    {
+      "id": "q04",
+      "agree": true,
+      "sql": "SELECT ROUND(AVG(age), 1) AS avg_customer_age\nFROM users;",
+      "gold": "[(41.0,)]",
+      "got": "[(41.0,)]"
+    },
+    {
+      "id": "q05",
+      "agree": true,
+      "sql": "SELECT\n    p.brand,\n    SUM(oi.sale_price) AS revenue\nFROM order_items AS oi\nJOIN products AS p\n    ON oi.product_id = p.id\nWHERE oi.status NOT IN ('Cancelled', 'Returned')\nGROUP BY p.brand\nORDER BY revenue DESC\nLIMIT 5;",
+      "gold": "[('Calvin Klein',), ('Diesel',), ('7 For All Mankind',), ('True Religion',), ('Carhartt',)]",
+      "got": "[('Calvin Klein', 153998.34032344818), ('Diesel', 141729.5499382019), ('7 For All Mankind', 138395.05027008057), ('True Religion', 132755.71967601776), ('Carhartt', 129996.58930492401)]"
+    },
+    {
+      "id": "q06",
+      "agree": true,
+      "sql": "SELECT\n  u.traffic_source,\n  COUNT(o.order_id) AS order_count\nFROM orders AS o\nJOIN users AS u\n  ON o.user_id = u.id\nGROUP BY u.traffic_source\nORDER BY order_count DESC\nLIMIT 1;",
+      "gold": "[('Search',)]",
+      "got": "[('Search', 87159)]"
+    },
+    {
+      "id": "q07",
+      "agree": true,
+      "sql": "SELECT\n    p.category,\n    ROUND(100.0 * COUNT(*) FILTER (WHERE oi.status = 'Returned') / NULLIF(COUNT(*), 0), 1) AS return_rate\nFROM order_items oi\nJOIN products p ON oi.product_id = p.id\nWHERE oi.status != 'Cancelled'\nGROUP BY p.category\nORDER BY return_rate DESC, p.category;",
+      "gold": "[('Accessories', 11.5), ('Active', 12.4), ('Blazers & Jackets', 11.6), ('Clothing Sets', 10.1), ('Dresses', 11.8)]",
+      "got": "[('Jumpsuits & Rompers', 13.4), ('Suits', 12.9), ('Suits & Sport Coats', 12.7), ('Active', 12.4), ('Leggings', 12.4)]"
+    },
+    {
+      "id": "q08",
+      "agree": true,
+      "sql": "SELECT\n  DATE_TRUNC('month', created_at AT TIME ZONE 'UTC')::DATE AS month,\n  COUNT(*) AS order_count\nFROM orders\nWHERE created_at >= TIMESTAMPTZ '2025-01-01 00:00:00+00'\n  AND created_at < TIMESTAMPTZ '2026-01-01 00:00:00+00'\nGROUP BY 1\nORDER BY 1;",
+      "gold": "[(datetime.datetime(2025, 1, 1, 0, 0, tzinfo=zoneinfo.ZoneInfo(key='UTC')), 1803), (datetime.datetime(2025, 2, 1, 0, 0, tzinfo=zoneinfo.ZoneInfo(key='UTC')), 1701), (datetime.datetime(2025, 3, 1, 0, 0, tzinfo=zoneinfo.ZoneInfo(key='UTC')), 1981), (datetime.datetime(2025, 4, 1, 0, 0, tzinfo=zoneinfo.ZoneInfo(key='UTC')), 1959), (datetime.datetime(2025, 5, 1, 0, 0, tzinfo=zoneinfo.ZoneInfo(key='UTC')), 2033)]",
+      "got": "[(datetime.date(2025, 1, 1), 1803), (datetime.date(2025, 2, 1), 1701), (datetime.date(2025, 3, 1), 1981), (datetime.date(2025, 4, 1), 1959), (datetime.date(2025, 5, 1), 2033)]"
+    },
+    {
+      "id": "q09",
+      "agree": true,
+      "sql": "SELECT ROUND(SUM(sale_price), 2) AS revenue\nFROM order_items\nWHERE status NOT IN ('Cancelled', 'Returned')\n  AND created_at >= DATE_TRUNC('month', CURRENT_TIMESTAMP) - INTERVAL 1 MONTH\n  AND created_at < DATE_TRUNC('month', CURRENT_TIMESTAMP);",
+      "gold": "[(377000.29,)]",
+      "got": "[(377000.29,)]"
+    },
+    {
+      "id": "q10",
+      "agree": true,
+      "sql": "WITH user_orders AS (\n    SELECT\n        user_id,\n        COUNT(DISTINCT order_id) AS order_count\n    FROM orders\n    WHERE status != 'Cancelled'\n    GROUP BY user_id\n)\nSELECT\n    ROUND(100.0 * COUNT(*) FILTER (WHERE order_count >= 2) / NULLIF(COUNT(*), 0), 1) AS repeat_customer_rate_pct\nFROM user_orders;",
+      "gold": "[(33.1,)]",
+      "got": "[(33.1,)]"
+    },
+    {
+      "id": "q11",
+      "agree": true,
+      "sql": "SELECT COUNT(*) FROM products;",
+      "gold": "[(29120,)]",
+      "got": "[(29120,)]"
+    },
+    {
+      "id": "q12",
+      "agree": true,
+      "sql": "SELECT COUNT(*) FROM distribution_centers",
+      "gold": "[(10,)]",
+      "got": "[(10,)]"
+    },
+    {
+      "id": "q13",
+      "agree": true,
+      "sql": "SELECT\n  gender,\n  COUNT(*) AS customer_count\nFROM users\nWHERE gender IN ('F', 'M')\nGROUP BY gender\nORDER BY gender;",
+      "gold": "[('F', 50042), ('M', 49958)]",
+      "got": "[('F', 50042), ('M', 49958)]"
+    },
+    {
+      "id": "q14",
+      "agree": true,
+      "sql": "SELECT name, retail_price\nFROM products\nWHERE retail_price = (SELECT MAX(retail_price) FROM products)\nORDER BY name;",
+      "gold": "[('Alpha Industries Rip Stop Short',), ('Darla',)]",
+      "got": "[('Alpha Industries Rip Stop Short', 999.0), ('Darla', 999.0)]"
+    },
+    {
+      "id": "q15",
+      "agree": true,
+      "sql": "SELECT COUNT(*) AS processing_orders\nFROM orders\nWHERE status = 'Processing'",
+      "gold": "[(25017,)]",
+      "got": "[(25017,)]"
+    },
+    {
+      "id": "q16",
+      "agree": true,
+      "sql": "SELECT\n  browser,\n  COUNT(*) AS event_count\nFROM events\nWHERE browser IS NOT NULL\nGROUP BY browser\nORDER BY event_count DESC, browser ASC\nLIMIT 1;",
+      "gold": "[('Chrome',)]",
+      "got": "[('Chrome', 1206970)]"
+    },
+    {
+      "id": "q17",
+      "agree": true,
+      "sql": "SELECT COUNT(DISTINCT brand) AS brand_count FROM products;",
+      "gold": "[(2756,)]",
+      "got": "[(2756,)]"
+    },
+    {
+      "id": "q18",
+      "agree": true,
+      "sql": "SELECT COUNT(*) AS user_count\nFROM users\nWHERE created_at >= TIMESTAMPTZ '2025-01-01 00:00:00+00'\n  AND created_at < TIMESTAMPTZ '2026-01-01 00:00:00+00';",
+      "gold": "[(12135,)]",
+      "got": "[(12135,)]"
+    },
+    {
+      "id": "q19",
+      "agree": true,
+      "sql": "SELECT ROUND(AVG(retail_price), 2) AS avg_retail_price\nFROM products\nWHERE category = 'Jeans';",
+      "gold": "[(97.85,)]",
+      "got": "[(97.85,)]"
+    },
+    {
+      "id": "q20",
+      "agree": true,
+      "sql": "SELECT COUNT(*) AS returned_orders\nFROM orders\nWHERE status = 'Returned';",
+      "gold": "[(12360,)]",
+      "got": "[(12360,)]"
+    },
+    {
+      "id": "q21",
+      "agree": true,
+      "sql": "SELECT category, COUNT(*) AS product_count\nFROM products\nGROUP BY category\nORDER BY product_count DESC, category ASC\nLIMIT 1;",
+      "gold": "[('Intimates',)]",
+      "got": "[('Intimates', 2363)]"
+    },
+    {
+      "id": "q22",
+      "agree": true,
+      "sql": "SELECT COUNT(*) AS user_count\nFROM users\nWHERE country = 'Germany';",
+      "gold": "[(4187,)]",
+      "got": "[(4187,)]"
+    },
+    {
+      "id": "q23",
+      "agree": true,
+      "sql": "SELECT\n  p.department,\n  ROUND(SUM(oi.sale_price), 2) AS revenue\nFROM order_items AS oi\nJOIN products AS p\n  ON oi.product_id = p.id\nWHERE oi.status NOT IN ('Cancelled', 'Returned')\nGROUP BY p.department\nORDER BY p.department;",
+      "gold": "[('Women', 3820442.78), ('Men', 4254353.05)]",
+      "got": "[('Men', 4254353.05), ('Women', 3820442.78)]"
+    },
+    {
+      "id": "q24",
+      "agree": true,
+      "sql": "SELECT\n    p.category,\n    COUNT(*) AS items_sold\nFROM order_items oi\nJOIN products p ON oi.product_id = p.id\nWHERE oi.status NOT IN ('Cancelled', 'Returned')\nGROUP BY p.category\nORDER BY items_sold DESC\nLIMIT 3;",
+      "gold": "[('Intimates',), ('Jeans',), ('Fashion Hoodies & Sweatshirts',)]",
+      "got": "[('Intimates', 9947), ('Jeans', 9203), ('Fashion Hoodies & Sweatshirts', 8939)]"
+    },
+    {
+      "id": "q25",
+      "agree": true,
+      "sql": "SELECT\n  dc.name AS distribution_center,\n  COUNT(*) AS shipped_items\nFROM order_items oi\nJOIN products p ON oi.product_id = p.id\nJOIN distribution_centers dc ON p.distribution_center_id = dc.id\nWHERE oi.shipped_at IS NOT NULL\nGROUP BY dc.name\nORDER BY shipped_items DESC, dc.name ASC;",
+      "gold": "[('Memphis TN', 15678), ('Port Authority of New York/New Jersey NY/NJ', 10525), ('Houston TX', 14669), ('Charleston SC', 10787), ('Chicago IL', 15474)]",
+      "got": "[('Memphis TN', 15678), ('Chicago IL', 15474), ('Houston TX', 14669), ('Mobile AL', 11840), ('Los Angeles CA', 11333)]"
+    },
+    {
+      "id": "q26",
+      "agree": true,
+      "sql": "SELECT ROUND(AVG(num_of_item), 2) AS avg_items_per_order\nFROM orders;",
+      "gold": "[(1.45,)]",
+      "got": "[(1.45,)]"
+    },
+    {
+      "id": "q27",
+      "agree": true,
+      "sql": "SELECT\n  u.country,\n  SUM(oi.sale_price) AS revenue\nFROM order_items AS oi\nJOIN users AS u\n  ON oi.user_id = u.id\nWHERE oi.status NOT IN ('Cancelled', 'Returned')\nGROUP BY u.country\nORDER BY revenue DESC\nLIMIT 1;",
+      "gold": "[('China',)]",
+      "got": "[('China', 2728491.9631778374)]"
+    },
+    {
+      "id": "q28",
+      "agree": true,
+      "sql": "SELECT\n  u.traffic_source,\n  COUNT(*) AS order_count\nFROM orders AS o\nJOIN users AS u\n  ON o.user_id = u.id\nWHERE o.created_at >= TIMESTAMP WITH TIME ZONE '2025-01-01 00:00:00+00'\n  AND o.created_at < TIMESTAMP WITH TIME ZONE '2026-01-01 00:00:00+00'\nGROUP BY u.traffic_source\nORDER BY order_count DESC, u.traffic_source;",
+      "gold": "[('Organic', 3880), ('Search', 18319), ('Display', 988), ('Facebook', 1592), ('Email', 1360)]",
+      "got": "[('Search', 18319), ('Organic', 3880), ('Facebook', 1592), ('Email', 1360), ('Display', 988)]"
+    },
+    {
+      "id": "q29",
+      "agree": true,
+      "sql": "SELECT ROUND(AVG(u.age), 1) AS avg_age\nFROM users AS u\nWHERE EXISTS (\n    SELECT 1\n    FROM orders AS o\n    WHERE o.user_id = u.id\n);",
+      "gold": "[(41.1,)]",
+      "got": "[(41.1,)]"
+    },
+    {
+      "id": "q30",
+      "agree": true,
+      "sql": "SELECT COUNT(*) AS unsold_products\nFROM products p\nWHERE NOT EXISTS (\n    SELECT 1\n    FROM order_items oi\n    WHERE oi.product_id = p.id\n);",
+      "gold": "[(74,)]",
+      "got": "[(74,)]"
+    },
+    {
+      "id": "q31",
+      "agree": true,
+      "sql": "SELECT\n    p.brand,\n    COUNT(*) AS items_sold\nFROM order_items oi\nJOIN products p\n    ON oi.product_id = p.id\nWHERE oi.status NOT IN ('Cancelled', 'Returned')\n    AND p.brand IS NOT NULL\nGROUP BY p.brand\nORDER BY items_sold DESC, p.brand ASC\nLIMIT 5;",
+      "gold": "[('Allegra K',), ('Calvin Klein',), ('Carhartt',), ('Hanes',), ('Volcom',)]",
+      "got": "[('Allegra K', 4546), ('Calvin Klein', 2406), ('Carhartt', 1895), ('Hanes', 1506), ('Volcom', 1376)]"
+    },
+    {
+      "id": "q32",
+      "agree": true,
+      "sql": "SELECT\n    EXTRACT(YEAR FROM created_at AT TIME ZONE 'UTC') AS year,\n    ROUND(SUM(sale_price), 2) AS revenue\nFROM order_items\nWHERE status NOT IN ('Cancelled', 'Returned')\n  AND EXTRACT(YEAR FROM created_at AT TIME ZONE 'UTC') IN (2023, 2024, 2025)\nGROUP BY year\nORDER BY year;",
+      "gold": "[(2025, 1698385.15), (2023, 837695.89), (2024, 1179483.63)]",
+      "got": "[(2023, 837695.89), (2024, 1179483.63), (2025, 1698385.15)]"
+    },
+    {
+      "id": "q33",
+      "agree": true,
+      "sql": "SELECT COUNT(DISTINCT session_id) AS sessions\nFROM events\nWHERE created_at >= TIMESTAMP WITH TIME ZONE '2026-11-01 00:00:00+00'\n  AND created_at < TIMESTAMP WITH TIME ZONE '2026-12-01 00:00:00+00';",
+      "gold": "[(13876,)]",
+      "got": "[(13876,)]"
+    },
+    {
+      "id": "q34",
+      "agree": true,
+      "sql": "SELECT state\nFROM users\nWHERE country = 'United States'\n  AND state IS NOT NULL\nGROUP BY state\nORDER BY COUNT(*) DESC, state ASC\nLIMIT 1;",
+      "gold": "[('California',)]",
+      "got": "[('California',)]"
+    },
+    {
+      "id": "q35",
+      "agree": true,
+      "sql": "SELECT ROUND(AVG(EXTRACT(EPOCH FROM (delivered_at - created_at)) / 86400.0), 1) AS avg_delivery_days\nFROM orders\nWHERE delivered_at IS NOT NULL;",
+      "gold": "[(4.0,)]",
+      "got": "[(4.0,)]"
+    },
+    {
+      "id": "q36",
+      "agree": true,
+      "sql": "SELECT\n  ROUND(\n    100.0 * COUNT(*) FILTER (WHERE status = 'Cancelled')::DOUBLE / NULLIF(COUNT(*), 0),\n    1\n  ) AS cancelled_order_pct\nFROM orders;",
+      "gold": "[(14.9,)]",
+      "got": "[(14.9,)]"
+    },
+    {
+      "id": "q37",
+      "agree": true,
+      "sql": "SELECT\n    ROUND(SUM(sale_price) / NULLIF(COUNT(DISTINCT order_id), 0), 2) AS average_order_value\nFROM order_items\nWHERE status NOT IN ('Cancelled', 'Returned');",
+      "gold": "[(86.28,)]",
+      "got": "[(86.28,)]"
+    },
+    {
+      "id": "q38",
+      "agree": true,
+      "sql": "SELECT\n  ROUND(COALESCE(SUM(sale_price), 0), 2) AS revenue\nFROM order_items\nWHERE status NOT IN ('Cancelled', 'Returned')\n  AND created_at >= CURRENT_DATE - INTERVAL 30 DAY\n  AND created_at <= now();",
+      "gold": "[(623342.61,)]",
+      "got": "[(623342.61,)]"
+    },
+    {
+      "id": "q39",
+      "agree": true,
+      "sql": "WITH bounds AS (\n    SELECT\n        date_trunc('month', now() AT TIME ZONE 'UTC') AS this_month,\n        date_trunc('month', now() AT TIME ZONE 'UTC') - INTERVAL 1 MONTH AS last_month,\n        date_trunc('month', now() AT TIME ZONE 'UTC') - INTERVAL 2 MONTH AS prev_month\n),\nmonthly_revenue AS (\n    SELECT\n        COALESCE(SUM(oi.sale_price) FILTER (\n            WHERE (oi.created_at AT TIME ZONE 'UTC') >= b.last_month\n              AND (oi.created_at AT TIME ZONE 'UTC') < b.this_month\n        ), 0) AS last_month_revenue,\n        COALESCE(SUM(oi.sale_price) FILTER (\n            WHERE (oi.created_at AT TIME ZONE 'UTC') >= b.prev_month\n              AND (oi.created_at AT TIME ZONE 'UTC') < b.last_month\n        ), 0) AS prev_month_revenue\n    FROM order_items oi\n    CROSS JOIN bounds b\n    WHERE oi.status NOT IN ('Cancelled', 'Returned')\n      AND (oi.created_at AT TIME ZONE 'UTC') >= b.prev_month\n      AND (oi.created_at AT TIME ZONE 'UTC') < b.this_month\n)\nSELECT\n    ROUND(\n        100.0 * (last_month_revenue - prev_month_revenue) / NULLIF(prev_month_revenue, 0),\n        1\n    ) AS revenue_growth_pct\nFROM monthly_revenue;",
+      "gold": "[(12.3,)]",
+      "got": "[(12.3,)]"
+    },
+    {
+      "id": "q40",
+      "agree": true,
+      "sql": "SELECT\n    p.department,\n    ROUND(100.0 * (SUM(oi.sale_price) - SUM(p.cost)) / NULLIF(SUM(oi.sale_price), 0), 1) AS gross_margin_pct\nFROM order_items oi\nJOIN products p ON oi.product_id = p.id\nWHERE oi.status NOT IN ('Cancelled', 'Returned')\nGROUP BY p.department\nORDER BY p.department;",
+      "gold": "[('Women', 52.0), ('Men', 51.8)]",
+      "got": "[('Men', 51.8), ('Women', 52.0)]"
+    },
+    {
+      "id": "q41",
+      "agree": true,
+      "sql": "SELECT\n    ROUND(\n        100.0\n        * COUNT(DISTINCT session_id) FILTER (WHERE event_type = 'purchase')\n        / NULLIF(COUNT(DISTINCT session_id), 0),\n        1\n    ) AS purchase_session_pct\nFROM events;",
+      "gold": "[(26.5,)]",
+      "got": "[(26.5,)]"
+    },
+    {
+      "id": "q42",
+      "agree": true,
+      "sql": "SELECT COUNT(DISTINCT user_id) AS active_customers\nFROM orders\nWHERE status <> 'Cancelled'\n  AND (created_at AT TIME ZONE 'UTC') >= date_trunc('month', now() AT TIME ZONE 'UTC') - INTERVAL 1 MONTH\n  AND (created_at AT TIME ZONE 'UTC') < date_trunc('month', now() AT TIME ZONE 'UTC');",
+      "gold": "[(4532,)]",
+      "got": "[(4532,)]"
+    },
+    {
+      "id": "q43",
+      "agree": true,
+      "sql": "WITH repeat_users AS (\n    SELECT user_id\n    FROM orders\n    WHERE status <> 'Cancelled'\n    GROUP BY user_id\n    HAVING COUNT(*) >= 2\n)\nSELECT\n    ROUND(\n        100.0 * SUM(CASE WHEN ru.user_id IS NOT NULL THEN oi.sale_price ELSE 0 END)\n        / NULLIF(SUM(oi.sale_price), 0),\n        1\n    ) AS repeat_customer_revenue_pct\nFROM order_items oi\nLEFT JOIN repeat_users ru\n    ON oi.user_id = ru.user_id\nWHERE oi.status NOT IN ('Cancelled', 'Returned');",
+      "gold": "[(54.4,)]",
+      "got": "[(54.4,)]"
+    },
+    {
+      "id": "q44",
+      "agree": true,
+      "sql": "SELECT\n  p.category,\n  SUM(CASE WHEN oi.created_at >= TIMESTAMPTZ '2024-01-01 00:00:00+00' AND oi.created_at < TIMESTAMPTZ '2025-01-01 00:00:00+00' THEN oi.sale_price ELSE 0 END) AS revenue_2024,\n  SUM(CASE WHEN oi.created_at >= TIMESTAMPTZ '2025-01-01 00:00:00+00' AND oi.created_at < TIMESTAMPTZ '2026-01-01 00:00:00+00' THEN oi.sale_price ELSE 0 END) AS revenue_2025,\n  SUM(CASE WHEN oi.created_at >= TIMESTAMPTZ '2025-01-01 00:00:00+00' AND oi.created_at < TIMESTAMPTZ '2026-01-01 00:00:00+00' THEN oi.sale_price ELSE 0 END)\n    - SUM(CASE WHEN oi.created_at >= TIMESTAMPTZ '2024-01-01 00:00:00+00' AND oi.created_at < TIMESTAMPTZ '2025-01-01 00:00:00+00' THEN oi.sale_price ELSE 0 END) AS revenue_growth\nFROM order_items oi\nJOIN products p ON oi.product_id = p.id\nWHERE oi.status NOT IN ('Cancelled', 'Returned')\n  AND oi.created_at >= TIMESTAMPTZ '2024-01-01 00:00:00+00'\n  AND oi.created_at < TIMESTAMPTZ '2026-01-01 00:00:00+00'\nGROUP BY p.category\nORDER BY revenue_growth DESC\nLIMIT 1;",
+      "gold": "[('Outerwear & Coats',)]",
+      "got": "[('Outerwear & Coats', 138157.8698940277, 213357.18986320496, 75199.31996917725)]"
+    },
+    {
+      "id": "q45",
+      "agree": true,
+      "sql": "WITH first_orders AS (\n  SELECT\n    user_id,\n    MIN(created_at) AS first_order_at\n  FROM orders\n  WHERE status <> 'Cancelled'\n  GROUP BY user_id\n)\nSELECT COUNT(*) AS new_customers\nFROM first_orders\nWHERE first_order_at >= TIMESTAMPTZ '2025-01-01 00:00:00+00'\n  AND first_order_at < TIMESTAMPTZ '2026-01-01 00:00:00+00';",
+      "gold": "[(14732,)]",
+      "got": "[(14732,)]"
+    },
+    {
+      "id": "q46",
+      "agree": true,
+      "sql": "WITH ranked_orders AS (\n  SELECT\n    user_id,\n    created_at,\n    ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY created_at, order_id) AS order_rank\n  FROM orders\n  WHERE status <> 'Cancelled'\n),\nfirst_two AS (\n  SELECT\n    user_id,\n    MAX(created_at) FILTER (WHERE order_rank = 1) AS first_order_at,\n    MAX(created_at) FILTER (WHERE order_rank = 2) AS second_order_at\n  FROM ranked_orders\n  WHERE order_rank <= 2\n  GROUP BY user_id\n  HAVING COUNT(*) = 2\n)\nSELECT\n  ROUND(AVG(EXTRACT(EPOCH FROM (second_order_at - first_order_at)) / 86400.0), 1) AS avg_days_between_first_and_second_order\nFROM first_two;",
+      "gold": "[(425.1,)]",
+      "got": "[(425.1,)]"
+    },
+    {
+      "id": "q47",
+      "agree": true,
+      "sql": "SELECT\n    u.traffic_source,\n    SUM(oi.sale_price) AS revenue\nFROM order_items oi\nJOIN users u\n    ON oi.user_id = u.id\nWHERE oi.status NOT IN ('Cancelled', 'Returned')\nGROUP BY u.traffic_source\nORDER BY revenue DESC\nLIMIT 3;",
+      "gold": "[('Search',), ('Organic',), ('Facebook',)]",
+      "got": "[('Search', 5639121.375689644), ('Organic', 1223976.631376762), ('Facebook', 480673.54053737596)]"
+    },
+    {
+      "id": "q48",
+      "agree": true,
+      "sql": "SELECT\n  p.department,\n  ROUND(\n    100.0 * SUM(CASE WHEN oi.status = 'Returned' THEN 1 ELSE 0 END) / NULLIF(COUNT(*), 0),\n    1\n  ) AS return_rate_pct\nFROM order_items AS oi\nJOIN products AS p\n  ON oi.product_id = p.id\nWHERE oi.status != 'Cancelled'\nGROUP BY p.department\nORDER BY p.department;",
+      "gold": "[('Women', 11.7), ('Men', 11.8)]",
+      "got": "[('Men', 11.8), ('Women', 11.7)]"
+    },
+    {
+      "id": "q49",
+      "agree": true,
+      "sql": "SELECT COUNT(*) AS unsold_items\nFROM inventory_items\nWHERE sold_at IS NULL;",
+      "gold": "[(306325,)]",
+      "got": "[(306325,)]"
+    },
+    {
+      "id": "q50",
+      "agree": false,
+      "sql": "WITH last_month_items AS (\n    SELECT\n        p.distribution_center_id,\n        oi.sale_price\n    FROM order_items oi\n    JOIN orders o\n        ON o.order_id = oi.order_id\n    JOIN products p\n        ON p.id = oi.product_id\n    WHERE oi.status NOT IN ('Cancelled', 'Returned')\n      AND (o.created_at AT TIME ZONE 'UTC') >= date_trunc('month', now() AT TIME ZONE 'UTC') - INTERVAL 1 MONTH\n      AND (o.created_at AT TIME ZONE 'UTC') < date_trunc('month', now() AT TIME ZONE 'UTC')\n)\nSELECT\n    dc.name AS distribution_center,\n    ROUND(COALESCE(SUM(lmi.sale_price), 0), 2) AS revenue\nFROM distribution_centers dc\nLEFT JOIN last_month_items lmi\n    ON lmi.distribution_center_id = dc.id\nGROUP BY dc.name\nORDER BY revenue DESC, dc.name;",
+      "gold": "[('Memphis TN', 51961.46), ('Port Authority of New York/New Jersey NY/NJ', 32350.22), ('Houston TX', 57360.48), ('Charleston SC', 22074.6), ('Chicago IL', 47250.25)]",
+      "got": "[('Houston TX', 58941.95), ('Memphis TN', 52263.46), ('Chicago IL', 47001.73), ('Mobile AL', 41392.86), ('Philadelphia PA', 39931.25)]"
+    }
+  ]
+}
