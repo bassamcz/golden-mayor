@@ -5,7 +5,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 python3 -m venv .venv
-.venv/bin/pip install -q -r requirements.txt
+.venv/bin/pip install -q -r requirements-full.txt
 
 [ -f data/thelook.duckdb ] || .venv/bin/python load_data.py
 

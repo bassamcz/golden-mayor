@@ -37,10 +37,10 @@ def token():
     return _request("POST", "/api/v1/users/login", body={"email": "admin@open-metadata.org", "password": pw})["accessToken"]
 
 
-def parse_glossary_md():
+def parse_glossary_md(folder=HERE):
     """glossary.md lines look like: - **Term**: definition"""
     terms = []
-    for line in open(os.path.join(HERE, "glossary.md")):
+    for line in open(os.path.join(folder, "glossary.md")):
         m = re.match(r"- \*\*(.+?)\*\*(?: \((.+?)\))?: (.+)", line.strip())
         if m:
             name, qualifier, desc = m.groups()
@@ -76,7 +76,13 @@ def glossary_text():
     order = [t["name"] for t in parse_glossary_md()]
     data.sort(key=lambda d: order.index(d["name"]) if d["name"] in order else len(order))
     # OpenMetadata stores descriptions HTML-escaped (&#96; for a backtick); unescape for the prompt
-    lines = [f"- **{d.get('displayName') or d['name']}**: {html.unescape(d.get('description', ''))}" for d in data]
+    return prompt_text([{"displayName": d.get("displayName") or d["name"], "description": html.unescape(d.get("description", ""))} for d in data])
+
+
+def prompt_text(terms):
+    """The glossary section of the prompt. The heading stays the same when the terms come from glossary.md
+    (GLOSSARY=files), so both routes send the model the exact text the eval measured."""
+    lines = [f"- **{t['displayName']}**: {t['description']}" for t in terms]
     return ("# Business glossary (from OpenMetadata)\n\n"
             "Definitions the company uses. Apply them whenever a question uses these terms.\n\n" + "\n".join(lines))
 

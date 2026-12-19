@@ -29,8 +29,13 @@ ORDERS = {"none": "ORDER BY {dims}", "value_desc": "ORDER BY value DESC, {dims}"
           "dimension": "ORDER BY {dims}"}
 
 
-def load_yaml():
-    return yaml.safe_load(open(os.path.join(HERE, "metrics.yaml")))
+def load_yaml(folder=HERE):
+    return yaml.safe_load(open(os.path.join(folder, "metrics.yaml")))
+
+
+def load(source, folder=HERE):
+    """The certified metrics, from OpenMetadata or straight from metrics.yaml. Same order, so the model reads the same prompt."""
+    return load_from_openmetadata() if source == "openmetadata" else sorted(load_yaml(folder)["metrics"], key=lambda m: m["name"])
 
 
 def dimensions_of(m):
@@ -141,6 +146,7 @@ def load_from_openmetadata():
         out.append({"name": d["name"], "description": html.unescape(d.get("description", "")),
                     "domain": (d.get("domains") or [{}])[0].get("name", ""),
                     "sql": html.unescape(d["metricExpression"]["code"]), "time": time,
+                    "unit": d.get("unitOfMeasurement"), "custom_unit": d.get("customUnitOfMeasurement"),
                     "dimensions": {k: html.unescape(v) for k, v in dims.items()}})
     return sorted(out, key=lambda m: m["name"])
 

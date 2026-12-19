@@ -4,7 +4,7 @@
 
 <p align="center">
   <b>Ask your data a question. Get the official number, every time it has one.</b><br>
-  A case study in making an AI data agent accurate and repeatable with a golden layer of certified business metrics.
+  An AI data analyst agent that answers with your certified business metrics, and a case study in how accurate that makes it.
 </p>
 
 <p align="center">
@@ -47,7 +47,9 @@ flowchart TD
     class Q,A,RS,DB,ANS plain
 ```
 
-<p align="center"><img src="docs/ask.svg" alt="The agent answering 'what was revenue last month?' with the certified revenue SQL" width="100%"></p>
+<p align="center"><img src="docs/page-chart.png" alt="The page answering 'Orders per month in 2026' with a line chart, marked as a certified metric" width="100%"></p>
+
+You ask on a local page. One number comes back as a number, several rows also get a chart, and the SQL is one click away. Every answer says whether it came from a certified metric or from SQL the AI wrote. The AI has no part in the charts: code picks the form and draws it from the rows the query returned.
 
 ## The results
 
@@ -68,17 +70,30 @@ flowchart TD
 - The golden layer added 18 to 43 points to every model. It mattered more than the choice of model.
 - Six of seven models answered every question with a certified metric right, in every run.
 - The metrics were written knowing the questions, so the 38 questions they cover are close to a guaranteed pass. The honest test is the 12 questions with no metric, where the agent writes its own SQL: 20 to 36 right out of 36, depending on the model.
+- These scores are for the agent itself, before the page and the charts existed. The page sends the same prompt, tools and limits, and draws its charts after the agent has finished.
 - On certified questions the agent only picks a metric and its filters. The SQL behind each metric is fixed, so the same choice always gives the same number.
 
 How the questions, scoring and answer key were built and checked: [METHODOLOGY.md](METHODOLOGY.md).
 
 ## Run it
 
-You need Python 3.11+, Docker, the `gcloud` CLI signed in to any Google Cloud project (for a one-time copy of Google's public `thelook_ecommerce` dataset) and one model: an Anthropic or DeepSeek API key, or the Antigravity (`agy`) or Grok Build (`grok`) CLI signed in.
+You need Python 3.11+.
 
 ```bash
 git clone https://github.com/bassamcz/golden-mayor.git
 cd golden-mayor
+./start.sh       # then open http://127.0.0.1:8767
+```
+
+The page asks which AI should answer: Claude Code if you are signed in to it, or an API key for Claude, OpenAI, Gemini or DeepSeek. The eval did not measure Claude Code as the connection, or the OpenAI and Gemini keys, and those two keys were only tested against a pretend provider.
+
+The first start builds a small simulated clothing shop. It downloads the product list from Google's [generator of `thelook_ecommerce`](https://github.com/GoogleCloudPlatform/public-datasets-pipelines/tree/main/datasets/thelook_ecommerce) (Apache-2.0) and follows its rules with 20,000 customers. Its numbers are not the ones behind the scores above.
+
+### The full setup, for the eval
+
+This adds Docker for OpenMetadata, and the `gcloud` CLI signed in to any Google Cloud project for a one-time copy of the real `thelook_ecommerce`. For the model: an Anthropic or DeepSeek API key, or the Antigravity (`agy`) or Grok Build (`grok`) CLI signed in.
+
+```bash
 ./bootstrap.sh   # copies the data, starts OpenMetadata on :8585, loads the golden layer, self-checks
 ```
 
@@ -91,8 +106,18 @@ GLOSSARY=openmetadata METRICS=openmetadata .venv/bin/python eval.py
 PROVIDER=grok MODEL=gpt-6.3-astra GLOSSARY=openmetadata METRICS=openmetadata .venv/bin/python eval.py
 ```
 
+`GLOSSARY=files METRICS=files` reads `glossary.md` and `metrics.yaml` without OpenMetadata and sends the model the same prompt.
+
 ## Use it on your own data
 
-Point `connect()` in `agent.py` at your database, write your terms in `glossary.md` and your metrics in `metrics.yaml`, add your questions with answer-key SQL to `evals/questions.yaml`, then run `./bootstrap.sh` and `eval.py`. Any model that can call tools or return JSON works, and the eval tells you how far to trust it before anyone relies on it.
+Paste this into your AI agent (Claude Code, Codex, Cursor), with the path where you cloned it:
+
+```
+Set up Golden Mayor for my data: follow ~/golden-mayor/INSTALL-WITH-AI.md
+```
+
+It connects a Postgres database, a DuckDB or SQLite file, or a folder of CSV or Parquet files, and drafts your metrics from what it finds. You write each definition once, but someone who knows the business has to confirm it. An AI can read your tables. It cannot know whether your revenue includes returns. Until a person puts their name on a metric, the page marks its answers as a draft.
+
+The scores above are for this shop and these 50 questions. Ask yours, with answers you already know, before anyone relies on it.
 
 Built by [Bassam](https://bassam.cz). MIT licensed, see [LICENSE](LICENSE).

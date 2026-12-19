@@ -26,7 +26,7 @@ flowchart LR
     class Q,AG,S1,RUN,CMP,NO plain
 ```
 
-`eval.py` runs the agent's final query and the answer-key query on the same database and compares the values, not the text. Column names are ignored, numbers match within 0.05, and row order counts only for rankings. `rescore.py` re-scores every saved run offline; it reproduces every number here.
+`eval.py` runs the agent's final query and the answer-key query on the same database and compares the values, not the text. Column names are ignored, numbers match within 0.05, and row order counts only for rankings. `rescore.py` re-scores every saved run offline; it reproduces every number here. It sets the clock to the moment each run was saved, because "last 30 days" gives another answer every day.
 
 ## How the layer was built, step by step (Claude Sonnet 5.5)
 
@@ -58,6 +58,8 @@ Same 50 questions, prompt, tools, limits and scorer, medium effort everywhere. C
 With three runs, a difference of one question is noise. Every miss with the golden layer is on a held-out question, except DeepSeek V4 Flash, which also picks wrong metric options on 4 covered questions.
 
 How the models were called: Claude and DeepSeek through their APIs with the same tool-use loop. Gemini (Antigravity CLI) and GPT and Grok (Grok Build CLI) have no tool-use API, so each turn is one call that returns a JSON action (`run_sql`, `query_metric` or `answer`), and the same code runs it. The CLIs add their own instructions to every call (about 25,000 tokens for Antigravity, 49,000 for Grok Build). Failed CLI calls stop a run; they are never scored as wrong.
+
+The page (`app.py`) came after these runs. It calls the same agent with the same prompt, tools and limits, and draws charts from the rows of the last query once the agent is done. It refuses SQL that is not a single SELECT and stops a query after 60 seconds. The eval did neither.
 
 ## Checking the answer key
 

@@ -17,12 +17,18 @@ import duckdb
 # PROVIDER=deepseek runs the same loop on DeepSeek's Anthropic-compatible endpoint (comparison row).
 # PROVIDER=agy runs Gemini through Google's Antigravity CLI (`agy`, signed in), one structured reply per turn.
 # PROVIDER=grok runs Grok or GPT through the Grok Build CLI (`grok`, signed in), one JSON reply per turn.
+# PROVIDER=claude-code (signed in), openai and gemini are for the page (app.py). The eval has not measured them.
+MODELS = {"anthropic": "claude-sonnet-5-5", "deepseek": "deepseek-flash", "agy": "gemini-4-neon-medium", "grok": "grok-4.7",
+          "claude-code": "sonnet", "openai": "gpt-6.2-sol", "gemini": "gemini-helium"}
 PROVIDER = os.environ.get("PROVIDER", "anthropic")
-MODEL = os.environ.get("MODEL") or {"deepseek": "deepseek-flash", "agy": "gemini-4-neon-medium", "grok": "grok-4.7"}.get(PROVIDER, "claude-sonnet-5-5")
+MODEL = os.environ.get("MODEL") or MODELS.get(PROVIDER, "claude-sonnet-5-5")
 MAX_ERRORS = 3   # failed SQL attempts before we give up on a question
 MAX_TURNS = 8    # hard stop for the loop, whatever happens
-GLOSSARY = os.environ.get("GLOSSARY", "")  # "1" = glossary.md, "openmetadata" = live from OpenMetadata
-METRICS = os.environ.get("METRICS") == "openmetadata"  # certified metrics + query_metric tool
+GLOSSARY = os.environ.get("GLOSSARY", "")  # "1" = glossary.md as plain text, "openmetadata" = live from OpenMetadata, "files" = same prompt without it
+METRICS_FROM = os.environ.get("METRICS", "")  # "openmetadata" = live, "files" = metrics.yaml
+METRICS = METRICS_FROM in ("openmetadata", "files")  # certified metrics + query_metric tool
+LAYER = os.path.dirname(os.path.abspath(__file__))  # the folder "files" reads glossary.md and metrics.yaml from
+BUSINESS = "an e-commerce company"
 GLOSSARY_FILE = os.path.join(os.path.dirname(__file__), "glossary.md")
 DB = os.path.join(os.path.dirname(__file__), "data", "thelook.duckdb")
 
@@ -75,8 +81,11 @@ def query_metric_tool(metrics):
 
 
 def make_client():
-    if PROVIDER in ("agy", "grok"):
+    if PROVIDER in CLI_CALLS:
         return None  # the CLI signs in by itself
+    if PROVIDER in ("openai", "gemini"):
+        import llm
+        return llm.client(PROVIDER, os.environ[llm.KEYS[PROVIDER]])
     if PROVIDER != "deepseek":
         key = os.environ.get("ANTHROPIC_API_KEY") or subprocess.run(
             ["security", "find-generic-password", "-s", "anthropic", "-w"], capture_output=True, text=True
@@ -89,8 +98,8 @@ def make_client():
 
 
 def claude_only():
-    """Request fields DeepSeek's compatible endpoint is not documented to support."""
-    if PROVIDER == "deepseek":
+    """Request fields only Anthropic's own API is documented to support."""
+    if PROVIDER != "anthropic":
         return {}
     return {
         "output_config": {"effort": "medium"},
@@ -103,6 +112,9 @@ def glossary_text():
     if GLOSSARY == "openmetadata":
         import openmetadata_glossary
         return openmetadata_glossary.glossary_text()
+    if GLOSSARY == "files":
+        import openmetadata_glossary
+        return openmetadata_glossary.prompt_text(openmetadata_glossary.parse_glossary_md(LAYER))
     return open(GLOSSARY_FILE).read()
 
 
@@ -114,7 +126,8 @@ def connect():
 
 def schema_text(con):
     rows = con.execute(
-        "SELECT table_name, column_name, data_type FROM information_schema.columns "
+        "SELECT CASE WHEN table_schema = current_schema() THEN table_name ELSE table_schema || '.' || table_name END, "
+        "column_name, data_type FROM information_schema.columns WHERE table_catalog = current_database() "
         "ORDER BY table_name, ordinal_position"
     ).fetchall()
     tables = {}
@@ -132,7 +145,7 @@ def system_prompt(con, metrics=None):
         "between periods use compare_period or compare_filters. Use run_sql only when no certified metric fits."
     ) if metrics else ""
     return (
-        "You answer business questions about an e-commerce company by querying its DuckDB database.\n"
+        f"You answer business questions about {BUSINESS} by querying its DuckDB database.\n"
         "Use the run_sql tool to get the data. Never guess a number you did not query.\n"
         "If a query fails, read the error, fix the SQL and try again.\n"
         "Your final query must return exactly the answer: only the rows and columns the question asks for, "
@@ -215,8 +228,31 @@ def grok_call(prompt, schema, conversation=None):
     raise RuntimeError(f"grok failed: {p.stderr[-300:] or p.stdout[-300:]}")
 
 
-def ask_agy(question, con, system, metrics, by_name):
-    """Same prompt, tools and limits as ask(); only the transport differs (Antigravity has no tool-use API)."""
+def claude_code_call(prompt, schema, conversation=None):
+    """One turn through Claude Code on its own sign-in: none of its tools, settings or memory, and nothing saved.
+    `conversation` is the text so far, so there is no session to resume."""
+    talk = (conversation + "\n\n" if conversation else "") + prompt
+    cmd = ["claude", "-p", "--system-prompt", "Follow the instructions in the message. Reply with one JSON action.", "--tools", "",
+           "--setting-sources", "", "--strict-mcp-config", "--disable-slash-commands", "--no-session-persistence",
+           "--model", MODEL, "--output-format", "json", "--json-schema", json.dumps(schema)]
+    env = {k: v for k, v in os.environ.items() if k not in ("CLAUDECODE", "ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN")}  # never an API bill
+    with tempfile.TemporaryDirectory(prefix="claude-") as cwd:
+        p = subprocess.run(cmd, input=talk, capture_output=True, text=True, cwd=cwd, env=env, timeout=240)
+    try:
+        out = json.loads(p.stdout)
+    except ValueError:
+        out = {}
+    reply = out.get("structured_output")
+    if not isinstance(reply, dict):
+        raise RuntimeError(f"Claude Code did not answer: {str(out.get('result') or p.stderr or 'no reason given').strip()[:300]}")
+    return reply, talk + "\n\nYour action: " + json.dumps(reply)
+
+
+CLI_CALLS = {"agy": agy_call, "grok": grok_call, "claude-code": claude_code_call}
+
+
+def ask_agy(question, con, system, metrics, by_name, run=run_tool):
+    """Same prompt, tools and limits as ask(); only the transport differs (these CLIs have no tool-use API)."""
     actions = ["run_sql", "answer"] + (["query_metric"] if metrics else [])
     schema = {"type": "object", "required": ["action"], "properties": {
         "action": {"type": "string", "enum": actions},
@@ -231,7 +267,7 @@ def ask_agy(question, con, system, metrics, by_name):
               f"\n\nQuestion: {question}")
     last_good_sql, errors, conversation = None, 0, None
     for _ in range(MAX_TURNS):
-        reply, conversation = (grok_call if PROVIDER == "grok" else agy_call)(prompt, schema, conversation)
+        reply, conversation = CLI_CALLS[PROVIDER](prompt, schema, conversation)
         if reply.get("action") == "answer":
             return last_good_sql, reply.get("answer", "")
         name = reply.get("action")
@@ -241,7 +277,7 @@ def ask_agy(question, con, system, metrics, by_name):
                 return last_good_sql, f"Gave up after {errors} failed steps."
             prompt = "That was not one valid JSON action. Next action?"
             continue
-        sql, ok, text = run_tool(con, name, reply.get(name) or {} if name == "query_metric" else reply, by_name)
+        sql, ok, text = run(con, name, reply.get(name) or {} if name == "query_metric" else reply, by_name)
         if ok:
             last_good_sql = sql
         else:
@@ -252,24 +288,25 @@ def ask_agy(question, con, system, metrics, by_name):
     return last_good_sql, "Gave up: too many steps."
 
 
-def ask(question, client=None, con=None):
-    """Returns (sql, answer). sql is the last query that ran without error, or None."""
+def ask(question, client=None, con=None, run=run_tool):
+    """Returns (sql, answer). sql is the last query that ran without error, or None.
+    run is called for every tool call; app.py passes its own to see which tool gave the answer."""
     client = client or make_client()
     con = con or connect()
     metrics, by_name = None, {}
     if METRICS:
         import metrics as metrics_mod
-        metrics = metrics_mod.load_from_openmetadata()
+        metrics = metrics_mod.load(METRICS_FROM, LAYER)
         by_name = {m["name"]: m for m in metrics}
     system = system_prompt(con, metrics)
-    if PROVIDER in ("agy", "grok"):
-        return ask_agy(question, con, system, metrics, by_name)
+    if PROVIDER in CLI_CALLS:
+        return ask_agy(question, con, system, metrics, by_name, run)
     tools = [RUN_SQL] + ([query_metric_tool(metrics)] if metrics else [])
     messages = [{"role": "user", "content": question}]
     last_good_sql, errors = None, 0
 
     for _ in range(MAX_TURNS):
-        response = (client.beta.messages if PROVIDER != "deepseek" else client.messages).create(
+        response = (client.beta.messages if PROVIDER == "anthropic" else client.messages).create(
             model=MODEL,
             max_tokens=16000,
             system=system,
@@ -288,7 +325,7 @@ def ask(question, client=None, con=None):
         for block in response.content:
             if block.type != "tool_use":
                 continue
-            sql, ok, text = run_tool(con, block.name, block.input, by_name)
+            sql, ok, text = run(con, block.name, block.input, by_name)
             if ok:
                 last_good_sql = sql
             else:
