@@ -1,0 +1,102 @@
+models:
+  - name: stg_order_items
+    columns:
+      - name: order_item_id
+        data_tests:
+          - unique
+          - not_null
+      - name: order_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_orders')
+                field: order_id
+      - name: user_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_users')
+                field: user_id
+      - name: product_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_products')
+                field: product_id
+      - name: status
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['Processing', 'Shipped', 'Complete', 'Returned', 'Cancelled']
+      - name: sale_price
+        data_tests:
+          - not_null
+      - name: created_at
+        data_tests:
+          - not_null
+  - name: stg_orders
+    columns:
+      - name: order_id
+        data_tests:
+          - unique
+          - not_null
+      - name: user_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_users')
+                field: user_id
+      - name: status
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['Processing', 'Shipped', 'Complete', 'Returned', 'Cancelled']
+      - name: created_at
+        data_tests:
+          - not_null
+  - name: stg_products
+    columns:
+      - name: product_id
+        data_tests:
+          - unique
+          - not_null
+      - name: cost
+        data_tests:
+          - not_null
+      - name: department
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['Men', 'Women']
+      - name: distribution_center_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_distribution_centers')
+                field: distribution_center_id
+  - name: stg_users
+    columns:
+      - name: user_id
+        data_tests:
+          - unique
+          - not_null
+      - name: gender
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['F', 'M']
+  - name: stg_distribution_centers
+    columns:
+      - name: distribution_center_id
+        data_tests:
+          - unique
+          - not_null

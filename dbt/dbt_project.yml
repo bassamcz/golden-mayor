@@ -1,0 +1,12 @@
+name: golden_mayor
+version: "1.0.0"
+profile: golden_mayor
+
+models:
+  golden_mayor:
+    staging:
+      +materialized: view
+    core:
+      +materialized: table
+    marts:
+      +materialized: table

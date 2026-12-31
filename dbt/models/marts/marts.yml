@@ -1,0 +1,9 @@
+models:
+  - name: mart_sales_monthly
+    columns:
+      - name: month
+        data_tests:
+          - not_null
+      - name: revenue
+        data_tests:
+          - not_null

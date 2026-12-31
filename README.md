@@ -74,6 +74,17 @@ cd golden-mayor
 
 It starts with a small made-up clothing shop, so its numbers differ from the test above. Use Claude Code, or a key for Claude, OpenAI, Gemini or DeepSeek. I have not tried the OpenAI and Gemini keys with a real account yet.
 
+## dbt layer
+
+[`dbt/`](dbt) models the same shop with dbt and DuckDB: sources, staging, an order item fact, two dimensions and a monthly sales mart. One test compares the mart with the certified SQL in `metrics.yaml` (revenue, items sold, gross margin, return rate) by month, department and category, and fails if they disagree. GitHub Actions runs `dbt build` on the made-up shop. The agent still reads the raw tables.
+
+```bash
+python3.14 -m venv dbt/.venv   # any Python from 3.11 to 3.14
+dbt/.venv/bin/pip install -r requirements.txt -r dbt/requirements.txt
+dbt/.venv/bin/python sample_data.py
+cd dbt && .venv/bin/dbt build
+```
+
 ## Use your own data
 
 Paste this into your AI agent, with the path where you cloned it:

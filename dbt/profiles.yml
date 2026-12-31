@@ -1,0 +1,13 @@
+# Run dbt from this folder: the paths are relative to it. No secrets here.
+golden_mayor:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: ../data/dbt.duckdb  # dbt's own file, so the agent never sees these tables
+      attach:
+        - path: "{{ env_var('GM_RAW_DB', '../data/sample.duckdb') }}"
+          alias: raw
+          read_only: true
+      settings:
+        TimeZone: UTC  # same month boundaries as the agent

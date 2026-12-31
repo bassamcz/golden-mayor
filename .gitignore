@@ -3,3 +3,6 @@ data/
 __pycache__/
 openmetadata/docker-volume/
 my-data/
+dbt/target/
+dbt/logs/
+dbt/.user.yml
